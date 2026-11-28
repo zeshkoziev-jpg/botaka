@@ -1,0 +1,398 @@
+import os
+import asyncio
+import logging
+from dotenv import load_dotenv
+from aiogram import Bot, Dispatcher, F
+from aiogram.filters import CommandStart
+from aiogram.types import (
+    Message, CallbackQuery,
+    InlineKeyboardMarkup, InlineKeyboardButton
+)
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.fsm.storage.memory import MemoryStorage
+
+# .env faylini yuklash
+load_dotenv()
+
+# --- SOZLAMALAR ---
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+PERSONAL_USERNAME = os.getenv("PERSONAL_USERNAME")
+ADMIN_CHAT_ID = int(os.getenv("ADMIN_CHAT_ID", 0))
+WELCOME_STICKER_ID = os.getenv("WELCOME_STICKER_ID", "")
+
+logging.basicConfig(level=logging.INFO)
+
+bot = Bot(token=BOT_TOKEN)
+dp = Dispatcher(storage=MemoryStorage())
+
+# --- TARJIMALAR ---
+TEXTS = {
+    "uz": {
+        "welcome": "Assalomu alaykum! 👋\n\nBotimizga xush kelibsiz!\nIltimos, tilni tanlang:",
+        "lang_set": "✅ Til o'zgartirildi: O'zbek 🇺🇿",
+        "main_menu": "👇 Quyidagi bo'limlardan birini tanlang:",
+        "btn_docs": "📄 Hujjatli ishlar",
+        "btn_chat": "💬 Shaxsiy suhbat",
+        "btn_site_bot": "💻 Sayt va Bot",
+        "chat_msg": f"📞 Mening shaxsiy akkauntim:\n\n{PERSONAL_USERNAME}\n\n✍️ To'g'ridan-to'g'ri yozishingiz mumkin!",
+        
+        # Hujjatli ishlar
+        "doc_types": "📑 Hujjat turini tanlang:",
+        "dt1": "📝 Referat", "dt2": "📚 Kurs ishi", "dt3": "🎓 Diplom ishi",
+        "dt4": "📋 Mustaqil ish", "dt5": "📊 Taqdimot", "dt6": "✍️ Insho",
+        "doc_topic": "✍️ Asosiy mavzuni kiriting:",
+        "doc_price_info": "💵 Bitta varaq narxi — 2000 so'm.\n⚠️ Agar varaqlar soni 30 tadan oshsa, dastlabki 30 tasi 2000 so'mdan, qolganlari 1000 so'mdan hisoblanadi.",
+        "doc_pages": "📄 Varaqlar sonini tanlang:",
+        "price_result": "💰 Taxminiy narx: {price:,} so'm\n\nMinnatdorchilik bildiramiz! 🙏",
+        
+        # Sayt/Bot
+        "sb_intro": "🤖 Qanday ish kerakligini tanlang:",
+        "btn_bot": "🤖 Bot — 100,000 so'm",
+        "btn_site": "🌐 Sayt — 200,000 so'm",
+        "sb_topic": "📌 {kind} uchun asosiy mavzuni tanlang:",
+        "st1": "🛒 Online do'kon", "st2": "📰 Yangiliklar", "st3": "🍔 Ovqat yetkazish",
+        "st4": "📚 Ta'lim platformasi", "st5": "💼 Portfolio", "st6": "🎮 Entertainment / O'yin",
+        "sb_details": "📝 {kind} haqida ma'lumot kiriting:\n(qanday funksiyalar bo'lishi kerak, kimga mo'ljallangan va h.k.):",
+        
+        # Umumiy
+        "ask_contact": "📱 Telegram kontaktingizni kiriting (masalan: @username yoki telefon raqam):",
+        "thanks_contact": "Rahmat! ✅\n\nTez orada siz bilan bog'lanamiz! 📞",
+        "back": "⬅️ Orqaga",
+        "kind_bot": "Bot",
+        "kind_site": "Sayt",
+    },
+    "ru": {
+        "welcome": "Здравствуйте! 👋\n\nДобро пожаловать в наш бот!\nПожалуйста, выберите язык:",
+        "lang_set": "✅ Язык изменён: Русский 🇷🇺",
+        "main_menu": "👇 Выберите один из разделов:",
+        "btn_docs": "📄 Документы",
+        "btn_chat": "💬 Личный чат",
+        "btn_site_bot": "💻 Сайт и Бот",
+        "chat_msg": f"📞 Мой личный аккаунт:\n\n{PERSONAL_USERNAME}\n\n✍️ Можете писать напрямую!",
+        
+        "doc_types": "📑 Выберите тип документа:",
+        "dt1": "📝 Реферат", "dt2": "📚 Курсовая", "dt3": "🎓 Дипломная",
+        "dt4": "📋 Самостоятельная", "dt5": "📊 Презентация", "dt6": "✍️ Эссе",
+        "doc_topic": "✍️ Введите основную тему:",
+        "doc_price_info": "💵 Стоимость одного листа — 2000 сум.\n⚠️ Если листов больше 30, первые 30 считаются по 2000 сум, остальные по 1000 сум.",
+        "doc_pages": "📄 Выберите количество листов:",
+        "price_result": "💰 Примерная цена: {price:,} сум\n\nБлагодарим вас! 🙏",
+        
+        "sb_intro": "🤖 Выберите что нужно:",
+        "btn_bot": "🤖 Бот — 100,000 сум",
+        "btn_site": "🌐 Сайт — 200,000 сум",
+        "sb_topic": "📌 Выберите основную тему для {kind}:",
+        "st1": "🛒 Интернет-магазин", "st2": "📰 Новости", "st3": "🍔 Доставка еды",
+        "st4": "📚 Образование", "st5": "💼 Портфолио", "st6": "🎮 Развлечения / Игры",
+        "sb_details": "📝 Введите информацию о {kind}:\n(какие функции нужны, для кого и т.д.):",
+        
+        "ask_contact": "📱 Введите ваш Telegram контакт (например: @username или номер телефона):",
+        "thanks_contact": "Спасибо! ✅\n\nМы скоро с вами свяжемся! 📞",
+        "back": "⬅️ Назад",
+        "kind_bot": "бота",
+        "kind_site": "сайта",
+    },
+    "en": {
+        "welcome": "Hello! 👋\n\nWelcome to our bot!\nPlease choose a language:",
+        "lang_set": "✅ Language changed: English 🇬🇧",
+        "main_menu": "👇 Choose one of the sections:",
+        "btn_docs": "📄 Documents",
+        "btn_chat": "💬 Personal chat",
+        "btn_site_bot": "💻 Website & Bot",
+        "chat_msg": f"📞 My personal account:\n\n{PERSONAL_USERNAME}\n\n✍️ You can message directly!",
+        
+        "doc_types": "📑 Choose document type:",
+        "dt1": "📝 Essay/Referat", "dt2": "📚 Coursework", "dt3": "🎓 Thesis",
+        "dt4": "📋 Independent work", "dt5": "📊 Presentation", "dt6": "✍️ Essay",
+        "doc_topic": "✍️ Enter the main topic:",
+        "doc_price_info": "💵 Price per page — 2000 so'm.\n⚠️ If pages > 30, first 30 cost 2000 each, the rest cost 1000 each.",
+        "doc_pages": "📄 Choose the number of pages:",
+        "price_result": "💰 Estimated price: {price:,} so'm\n\nThank you! 🙏",
+        
+        "sb_intro": "🤖 Choose what you need:",
+        "btn_bot": "🤖 Bot — 100,000 so'm",
+        "btn_site": "🌐 Website — 200,000 so'm",
+        "sb_topic": "📌 Choose main topic for your {kind}:",
+        "st1": "🛒 Online store", "st2": "📰 News", "st3": "🍔 Food delivery",
+        "st4": "📚 Education", "st5": "💼 Portfolio", "st6": "🎮 Entertainment / Games",
+        "sb_details": "📝 Enter details about the {kind}:\n(what features are needed, target audience, etc.):",
+        
+        "ask_contact": "📱 Enter your Telegram contact (e.g., @username or phone number):",
+        "thanks_contact": "Thank you! ✅\n\nWe will contact you soon! 📞",
+        "back": "⬅️ Back",
+        "kind_bot": "bot",
+        "kind_site": "website",
+    },
+}
+
+# --- HOLATLAR ---
+class S(StatesGroup):
+    lang = State()
+    main_menu = State()
+    doc_type = State()
+    doc_topic = State()
+    doc_pages = State()
+    doc_contact = State()
+    sb_choice = State()
+    sb_topic = State()
+    sb_details = State()
+    sb_contact = State()
+
+# --- KLAVIATURALAR ---
+def kb_lang():
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="🇺🇿 O'zbek", callback_data="lang_uz"),
+        InlineKeyboardButton(text="🇷🇺 Русский", callback_data="lang_ru"),
+        InlineKeyboardButton(text="🇬🇧 English", callback_data="lang_en"),
+    ]])
+
+def kb_main(lang):
+    t = TEXTS[lang]
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["btn_docs"], callback_data="ord_docs")],
+        [InlineKeyboardButton(text=t["btn_chat"], callback_data="main_chat")],
+        [InlineKeyboardButton(text=t["btn_site_bot"], callback_data="ord_sb")],
+    ])
+
+def kb_doc_types(lang):
+    t = TEXTS[lang]
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["dt1"], callback_data="dt_1")],
+        [InlineKeyboardButton(text=t["dt2"], callback_data="dt_2")],
+        [InlineKeyboardButton(text=t["dt3"], callback_data="dt_3")],
+        [InlineKeyboardButton(text=t["dt4"], callback_data="dt_4")],
+        [InlineKeyboardButton(text=t["dt5"], callback_data="dt_5")],
+        [InlineKeyboardButton(text=t["dt6"], callback_data="dt_6")],
+        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
+    ])
+    def kb_pages():
+        pages = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
+        rows, row = [], []
+        for p in pages:
+            row.append(InlineKeyboardButton(text=str(p), callback_data=f"pg_{p}"))
+            if len(row) == 5:
+                rows.append(row)
+                row = []
+    if row:
+        rows.append(row)
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+def kb_pages():
+    pages = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
+    rows, row = [], []
+    for p in pages:
+        row.append(InlineKeyboardButton(text=str(p), callback_data=f"pg_{p}"))
+        if len(row) == 5:
+            rows.append(row); row = []
+    if row: rows.append(row)
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+def kb_sb_choice(lang):
+    t = TEXTS[lang]
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["btn_bot"], callback_data="sb_bot")],
+        [InlineKeyboardButton(text=t["btn_site"], callback_data="sb_site")],
+        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
+    ])
+
+def kb_sb_topics(lang):
+    t = TEXTS[lang]
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["st1"], callback_data="st_1")],
+        [InlineKeyboardButton(text=t["st2"], callback_data="st_2")],
+        [InlineKeyboardButton(text=t["st3"], callback_data="st_3")],
+        [InlineKeyboardButton(text=t["st4"], callback_data="st_4")],
+        [InlineKeyboardButton(text=t["st5"], callback_data="st_5")],
+        [InlineKeyboardButton(text=t["st6"], callback_data="st_6")],
+        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
+    ])
+
+# --- NARX HISOBLASH ---
+def calc_price(pages: int) -> int:
+    if pages <= 30:
+        return pages * 2000
+    return (30 * 2000) + ((pages - 30) * 1000)
+
+# --- HANDLERLAR ---
+@dp.message(CommandStart())
+async def start(message: Message, state: FSMContext):
+    await state.clear()
+    await state.set_state(S.lang)
+    if WELCOME_STICKER_ID:
+        try:
+            await message.answer_sticker(WELCOME_STICKER_ID)
+        except Exception:
+            pass
+    await message.answer(TEXTS["uz"]["welcome"], reply_markup=kb_lang())
+
+@dp.callback_query(F.data.startswith("lang_"))
+async def set_lang(cb: CallbackQuery, state: FSMContext):
+    lang = cb.data.split("_")[1]
+    await state.update_data(lang=lang)
+    await state.set_state(S.main_menu)
+    await cb.message.edit_text(TEXTS[lang]["lang_set"])
+    await cb.message.answer(TEXTS[lang]["main_menu"], reply_markup=kb_main(lang))
+    await cb.answer()
+
+@dp.callback_query(F.data == "back_main")
+async def back_main(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    await state.set_state(S.main_menu)
+    await cb.message.edit_text(TEXTS[lang]["main_menu"], reply_markup=kb_main(lang))
+    await cb.answer()
+
+@dp.callback_query(F.data == "main_chat")
+async def main_chat(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    await cb.message.answer(TEXTS[lang]["chat_msg"])
+    await cb.answer()
+
+# --- HUJJATLI ISHLAR ---
+@dp.callback_query(F.data == "ord_docs")
+async def ord_docs(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    await state.set_state(S.doc_type)
+    await cb.message.edit_text(TEXTS[lang]["doc_types"], reply_markup=kb_doc_types(lang))
+    await cb.answer()
+
+@dp.callback_query(F.data.startswith("dt_"))
+async def doc_type_chosen(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    idx = cb.data.split("_")[1]
+    await state.update_data(doc_type=TEXTS[lang][f"dt{idx}"])
+    await state.set_state(S.doc_topic)
+    await cb.message.edit_text(TEXTS[lang]["doc_topic"])
+    await cb.answer()
+
+@dp.message(S.doc_topic)
+async def doc_topic_received(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    await state.update_data(doc_topic=message.text)
+    await state.set_state(S.doc_pages)
+    await message.answer(
+        TEXTS[lang]["doc_price_info"] + "\n\n" + TEXTS[lang]["doc_pages"],
+        reply_markup=kb_pages()
+    )
+@dp.callback_query(F.data.startswith("pg_"))
+async def pages_chosen(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    pages = int(cb.data.split("_")[1])
+    price = calc_price(pages)
+    await state.update_data(pages=pages, price=price)
+    await state.set_state(S.doc_contact)
+    await cb.message.edit_text(TEXTS[lang]["price_result"].format(price=price))
+    await cb.message.answer(TEXTS[lang]["ask_contact"])
+    await cb.answer()
+
+@dp.message(S.doc_contact)
+async def doc_contact_received(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    contact = message.text
+    await state.update_data(contact=contact)
+    data = await state.get_data()
+
+    await message.answer(TEXTS[lang]["thanks_contact"])
+
+    admin_text = (
+        "🔔 <b>YANGI BUYURTMA — HUJJAT</b>\n\n"
+        f"👤 Foydalanuvchi: @{message.from_user.username or 'yo_q'} (ID: <code>{message.from_user.id}</code>)\n"
+        f"🌐 Til: {lang}\n\n"
+        f"📑 Hujjat turi: <b>{data.get('doc_type')}</b>\n"
+        f"✍️ Mavzu: {data.get('doc_topic')}\n"
+        f"📄 Varaqlar: {data.get('pages')}\n"
+        f"💰 Narx: {data.get('price'):,} so'm\n"
+        f"📱 Kontakt: {contact}"
+    )
+    try:
+        await bot.send_message(ADMIN_CHAT_ID, admin_text, parse_mode="HTML")
+    except Exception as e:
+        logging.error(f"Admin ga yuborishda xatolik: {e}")
+
+    await state.clear()
+
+# --- SAYT VA BOT ---
+@dp.callback_query(F.data == "ord_sb")
+async def ord_sb(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    await state.set_state(S.sb_choice)
+    await cb.message.edit_text(TEXTS[lang]["sb_intro"], reply_markup=kb_sb_choice(lang))
+    await cb.answer()
+
+@dp.callback_query(F.data.in_({"sb_bot", "sb_site"}))
+async def sb_kind_chosen(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    kind_key = "kind_bot" if cb.data == "sb_bot" else "kind_site"
+    kind_name = TEXTS[lang][kind_key]
+    price = 100000 if cb.data == "sb_bot" else 200000
+    await state.update_data(kind=kind_name, base_price=price)
+    await state.set_state(S.sb_topic)
+    await cb.message.edit_text(
+        TEXTS[lang]["sb_topic"].format(kind=kind_name),
+        reply_markup=kb_sb_topics(lang)
+    )
+    await cb.answer()
+
+@dp.callback_query(F.data.startswith("st_"))
+async def sb_topic_chosen(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    idx = cb.data.split("_")[1]
+    await state.update_data(topic=TEXTS[lang][f"st{idx}"])
+    kind = data.get("kind", "")
+    await state.set_state(S.sb_details)
+    await cb.message.edit_text(TEXTS[lang]["sb_details"].format(kind=kind))
+    await cb.answer()
+
+@dp.message(S.sb_details)
+async def sb_details_received(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    await state.update_data(details=message.text)
+    await state.set_state(S.sb_contact)
+    await message.answer(TEXTS[lang]["ask_contact"])
+
+@dp.message(S.sb_contact)
+async def sb_contact_received(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    contact = message.text
+    await state.update_data(contact=contact)
+    data = await state.get_data()
+
+    await message.answer(TEXTS[lang]["thanks_contact"])
+
+    admin_text = (
+        f"🔔 <b>YANGI BUYURTMA — {data.get('kind','').upper()}</b>\n\n"
+        f"👤 Foydalanuvchi: @{message.from_user.username or 'yo_q'} (ID: <code>{message.from_user.id}</code>)\n"
+        f"🌐 Til: {lang}\n\n"
+        f"🤖 Tur: <b>{data.get('kind')}</b>\n"
+        f"📌 Mavzu: {data.get('topic')}\n"
+        f"💰 Narx: {data.get('base_price'):,} so'm\n"
+        f"📝 Ma'lumot: {data.get('details')}\n"
+        f"📱 Kontakt: {contact}"
+    )
+    try:
+        await bot.send_message(ADMIN_CHAT_ID, admin_text, parse_mode="HTML")
+    except Exception as e:
+        logging.error(f"Admin ga yuborishda xatolik: {e}")
+
+    await state.clear()
+
+# --- ISHGA TUSHIRISH ---
+async def main():
+    print("🤖 Bot ishga tushmoqda...")
+    await bot.delete_webhook(drop_pending_updates=True) # Eskisini tozalash uchun
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())
