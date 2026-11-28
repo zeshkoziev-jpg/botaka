@@ -1,2 +1,2 @@
 aiogram
-pyhton-dotenv
+python-dotenv
