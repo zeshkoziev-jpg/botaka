@@ -1,4 +1,5 @@
 import os
+import aiohttp
 import threading
 from flask import Flask
 import asyncio
@@ -393,7 +394,7 @@ async def sb_contact_received(message: Message, state: FSMContext):
 import threading
 from flask import Flask
 
-# --- RENDER UCHUN VEB-SERVER (Port ochish uchun) ---
+# --- RENDER UCHUN VEB-SERVER (Flask) ---
 app = Flask(__name__)
 
 @app.route('/')
@@ -404,14 +405,33 @@ def run_web_server():
     port = int(os.environ.get("PORT", 8080))
     app.run(host="0.0.0.0", port=port)
 
+# --- O'Z-O'ZINI UYG'OTISH (SELF-PING) ---
+async def keep_alive():
+    url = os.environ.get("RENDER_EXTERNAL_URL")
+    if not url:
+        print("⚠️ RENDER_EXTERNAL_URL topilmadi. Self-ping faqat serverda ishlaydi.")
+        return
+
+    print(f"🔄 Self-ping ishga tushdi: {url}")
+    while True:
+        await asyncio.sleep(600)  # Har 10 daqiqada uyg'otib turadi
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(url) as response:
+                    print(f"📡 Self-ping holati: {response.status}")
+        except Exception as e:
+            print(f"❌ Self-ping xatosi: {e}")
+
 # --- BOTNI ISHGA TUSHIRISH ---
 async def main():
     print("🤖 Bot ishga tushmoqda...")
+    
+    # Self-pingni fonda ishga tushirish
+    asyncio.create_task(keep_alive()) 
+    
     await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
-    # Veb-serverni alohida oqimda ishga tushirish (Render portni ko'rishi uchun)
     threading.Thread(target=run_web_server, daemon=True).start()
-    # Botni ishga tushirish
     asyncio.run(main())
