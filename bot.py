@@ -44,9 +44,9 @@ TEXTS = {
         "dt1": "📝 Referat", "dt2": "📚 Kurs ishi", "dt3": "📄 Testlar",
         "dt4": "📋 Mustaqil ish", "dt5": "📊 Taqdimot", "dt6": "✍️ Insho",
         "doc_topic": "✍️ Asosiy mavzuni kiriting:",
-        "doc_price_info": "💵 Bitta varaq narxi — 2000 so'm.\n⚠️ Agar varaqlar soni 30 tadan oshsa, dastlabki 30 tasi 2000 so'mdan, qolganlari 1000 so'mdan hisoblanadi.",
+        "doc_price_info": "💵 Bitta varaq narxi — 2000 so'm.\n⚠️ Agar varaqlar soni 30 tadan oshsa bitta varoq 1000 so'mdan hisoblanadi.",
         "doc_pages": "📄 Varaqlar sonini tanlang:",
-        "price_result": "💰 Taxminiy narx: {price:,} so'm\n\nMinnatdorchilik bildiramiz! 🙏",
+        "price_result": "Minnatdorchilik bildiramiz! 🙏",
         
         # Sayt/Bot
         "sb_intro": "🤖 Qanday ish kerakligini tanlang:",
