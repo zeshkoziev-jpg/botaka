@@ -390,7 +390,10 @@ async def sb_contact_received(message: Message, state: FSMContext):
 
     await state.clear()
 
-# --- RENDER UCHUN VEB-SERVER ---
+import threading
+from flask import Flask
+
+# --- RENDER UCHUN VEB-SERVER (Port ochish uchun) ---
 app = Flask(__name__)
 
 @app.route('/')
@@ -401,19 +404,14 @@ def run_web_server():
     port = int(os.environ.get("PORT", 8080))
     app.run(host="0.0.0.0", port=port)
 
-if name == "main":
-    # Veb-serverni alohida oqimda ishga tushirish
-    threading.Thread(target=run_web_server, daemon=True).start()
-    # Botni ishga tushirish
-    asyncio.run(__main__())
-
-# ============================================================
-# ▶️ ISHGA TUSHIRISH
-# ============================================================
+# --- BOTNI ISHGA TUSHIRISH ---
 async def main():
     print("🤖 Bot ishga tushmoqda...")
     await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Veb-serverni alohida oqimda ishga tushirish (Render portni ko'rishi uchun)
+    threading.Thread(target=run_web_server, daemon=True).start()
+    # Botni ishga tushirish
+    asyncio.run(__main__())
