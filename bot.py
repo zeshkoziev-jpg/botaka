@@ -39,7 +39,7 @@ TEXTS = {
         
         # Hujjatli ishlar
         "doc_types": "📑 Hujjat turini tanlang:",
-        "dt1": "📝 Referat", "dt2": "📚 Kurs ishi", "dt3": "🎓 Diplom ishi",
+        "dt1": "📝 Referat", "dt2": "📚 Kurs ishi", "dt3": "📄 Testlar",
         "dt4": "📋 Mustaqil ish", "dt5": "📊 Taqdimot", "dt6": "✍️ Insho",
         "doc_topic": "✍️ Asosiy mavzuni kiriting:",
         "doc_price_info": "💵 Bitta varaq narxi — 2000 so'm.\n⚠️ Agar varaqlar soni 30 tadan oshsa, dastlabki 30 tasi 2000 so'mdan, qolganlari 1000 so'mdan hisoblanadi.",
@@ -388,11 +388,18 @@ async def sb_contact_received(message: Message, state: FSMContext):
 
     await state.clear()
 
-# --- ISHGA TUSHIRISH ---
+# ============================================================
+# ▶️ ISHGA TUSHIRISH
+# ============================================================
 async def main():
     print("🤖 Bot ishga tushmoqda...")
-    await bot.delete_webhook(drop_pending_updates=True) # Eskisini tozalash uchun
+    
+    # 👇 AYNAN SHU YERGA QO'YASIZ 👇
+    # Bu Telegramdagi eski, osilib qolgan ulanishlarni o'chiradi
+    await bot.delete_webhook(drop_pending_updates=True) 
+    
+    # Botni ishga tushirish
     await dp.start_polling(bot)
 
-if __name__ == "__main__":
+if name == "main":
     asyncio.run(main())
