@@ -401,5 +401,5 @@ async def main():
     # Botni ishga tushirish
     await dp.start_polling(bot)
 
-if __name__ == "main":
+if __name__ == "__main__":
     asyncio.run(main())
