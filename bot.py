@@ -414,4 +414,4 @@ if __name__ == "__main__":
     # Veb-serverni alohida oqimda ishga tushirish (Render portni ko'rishi uchun)
     threading.Thread(target=run_web_server, daemon=True).start()
     # Botni ishga tushirish
-    asyncio.run(__main__())
+    asyncio.run(main())
