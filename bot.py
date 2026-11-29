@@ -1,4 +1,6 @@
 import os
+import threading
+from flask import Flask
 import asyncio
 import logging
 from dotenv import load_dotenv
@@ -388,17 +390,29 @@ async def sb_contact_received(message: Message, state: FSMContext):
 
     await state.clear()
 
+# --- RENDER UCHUN VEB-SERVER ---
+app = Flask(__name__)
+
+@app.route('/')
+def health_check():
+    return "Bot is running", 200
+
+def run_web_server():
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host="0.0.0.0", port=port)
+
+if name == "main":
+    # Veb-serverni alohida oqimda ishga tushirish
+    threading.Thread(target=run_web_server, daemon=True).start()
+    # Botni ishga tushirish
+    asyncio.run(__main__())
+
 # ============================================================
 # ▶️ ISHGA TUSHIRISH
 # ============================================================
 async def main():
     print("🤖 Bot ishga tushmoqda...")
-    
-    # 👇 AYNAN SHU YERGA QO'YASIZ 👇
-    # Bu Telegramdagi eski, osilib qolgan ulanishlarni o'chiradi
-    await bot.delete_webhook(drop_pending_updates=True) 
-    
-    # Botni ishga tushirish
+    await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
