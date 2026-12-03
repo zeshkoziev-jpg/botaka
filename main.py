@@ -2,8 +2,9 @@ import os
 import asyncio
 import logging
 import threading
+import random
 import aiohttp
-from flask import Flask, send_from_directory
+from flask import Flask
 from dotenv import load_dotenv
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
@@ -14,10 +15,17 @@ from aiogram.fsm.storage.memory import MemoryStorage
 
 # --- SOZLAMALAR ---
 load_dotenv()
+
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-PERSONAL_USERNAME = os.getenv("PERSONAL_USERNAME", "@username")
+PERSONAL_USERNAME = os.getenv("PERSONAL_USERNAME", "@IT_Ziyovuddin")
 ADMIN_CHAT_ID = int(os.getenv("ADMIN_CHAT_ID", 0))
-WELCOME_STICKER_ID = os.getenv("WELCOME_STICKER_ID", "")
+
+# --- START UCHUN 3 TA STIKER ---
+START_STICKERS = [
+    "CAACAgIAAxkBAAFYpFhrD3v_7sBsd2q638E7VB4yj7d7mgACNrUAAvG3aEiPZ9W99hWz8j0E",
+    "CAACAgIAAxkBAAFYqcFrECGx5DbJa48ppa4asvvuuhC-XgACqbAAAkR7cUgNwbuazs422z0E",
+    "CAACAgIAAxkBAAFYqcVrECG1e3OdWZbGEQN3THeTlySfKwACB7IAAiH8cEhPlg-6KTSgDj0E"
+]
 
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=BOT_TOKEN)
@@ -90,29 +98,19 @@ TEXTS = {
     },
 }
 
-
 # --- HOLATLAR ---
 class S(StatesGroup):
-    lang = State()
-    main_menu = State()
-    doc_type = State()
-    doc_topic = State()
-    doc_pages = State()
-    doc_contact = State()
-    sb_choice = State()
-    sb_topic = State()
-    sb_details = State()
-    sb_contact = State()
-
+    lang = State(); main_menu = State(); doc_type = State(); doc_topic = State()
+    doc_pages = State(); doc_contact = State(); sb_choice = State(); sb_topic = State()
+    sb_details = State(); sb_contact = State()
 
 # --- KLAVIATURALAR ---
-def kb_lang():
+def kb_lang(): 
     return InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(text="🇺🇿 O'zbek", callback_data="lang_uz"),
         InlineKeyboardButton(text="🇷🇺 Русский", callback_data="lang_ru"),
         InlineKeyboardButton(text="🇬🇧 English", callback_data="lang_en"),
     ]])
-
 
 def kb_main(lang):
     t = TEXTS[lang]
@@ -122,15 +120,18 @@ def kb_main(lang):
         [InlineKeyboardButton(text=t["btn_site_bot"], callback_data="ord_sb")],
     ])
 
-
 def kb_doc_types(lang):
     t = TEXTS[lang]
-    rows = [[InlineKeyboardButton(text=t[f"dt{i}"], callback_data=f"dt_{i}")] for i in range(1, 7)]
-    rows.append([InlineKeyboardButton(text=t["back"], callback_data="back_main")])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
-
-
-def kb_pages():
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["dt1"], callback_data="dt_1")],
+        [InlineKeyboardButton(text=t["dt2"], callback_data="dt_2")],
+        [InlineKeyboardButton(text=t["dt3"], callback_data="dt_3")],
+        [InlineKeyboardButton(text=t["dt4"], callback_data="dt_4")],
+        [InlineKeyboardButton(text=t["dt5"], callback_data="dt_5")],
+        [InlineKeyboardButton(text=t["dt6"], callback_data="dt_6")],
+        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
+    ])
+    def kb_pages():
     pages = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
     rows, row = [], []
     for p in pages:
@@ -138,10 +139,8 @@ def kb_pages():
         if len(row) == 5:
             rows.append(row)
             row = []
-    if row:
-        rows.append(row)
+    if row: rows.append(row)
     return InlineKeyboardMarkup(inline_keyboard=rows)
-
 
 def kb_sb_choice(lang):
     t = TEXTS[lang]
@@ -151,32 +150,39 @@ def kb_sb_choice(lang):
         [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
     ])
 
-
 def kb_sb_topics(lang):
     t = TEXTS[lang]
-    rows = [[InlineKeyboardButton(text=t[f"st{i}"], callback_data=f"st_{i}")] for i in range(1, 7)]
-    rows.append([InlineKeyboardButton(text=t["back"], callback_data="back_main")])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["st1"], callback_data="st_1")],
+        [InlineKeyboardButton(text=t["st2"], callback_data="st_2")],
+        [InlineKeyboardButton(text=t["st3"], callback_data="st_3")],
+        [InlineKeyboardButton(text=t["st4"], callback_data="st_4")],
+        [InlineKeyboardButton(text=t["st5"], callback_data="st_5")],
+        [InlineKeyboardButton(text=t["st6"], callback_data="st_6")],
+        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
+    ])
 
-
+# --- NARX HISOBLASH ---
 def calc_price(pages: int) -> int:
     if pages <= 30:
         return pages * 2000
     return (30 * 2000) + ((pages - 30) * 1000)
-
 
 # --- HANDLERLAR ---
 @dp.message(CommandStart())
 async def start(message: Message, state: FSMContext):
     await state.clear()
     await state.set_state(S.lang)
-    if WELCOME_STICKER_ID:
+    
+    # 3 ta stiker ichidan tasodifiysini tanlab yuborish
+    if START_STICKERS:
         try:
-            await message.answer_sticker(WELCOME_STICKER_ID)
-        except Exception:
-            pass
+            random_sticker = random.choice(START_STICKERS)
+            await message.answer_sticker(random_sticker)
+        except Exception as e:
+            logging.error(f"Stiker yuborishda xatolik: {e}")
+            
     await message.answer(TEXTS["uz"]["welcome"], reply_markup=kb_lang())
-
 
 @dp.callback_query(F.data.startswith("lang_"))
 async def set_lang(cb: CallbackQuery, state: FSMContext):
@@ -187,7 +193,6 @@ async def set_lang(cb: CallbackQuery, state: FSMContext):
     await cb.message.answer(TEXTS[lang]["main_menu"], reply_markup=kb_main(lang))
     await cb.answer()
 
-
 @dp.callback_query(F.data == "back_main")
 async def back_main(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
@@ -196,14 +201,12 @@ async def back_main(cb: CallbackQuery, state: FSMContext):
     await cb.message.edit_text(TEXTS[lang]["main_menu"], reply_markup=kb_main(lang))
     await cb.answer()
 
-
 @dp.callback_query(F.data == "main_chat")
 async def main_chat(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
     await cb.message.answer(TEXTS[lang]["chat_msg"])
     await cb.answer()
-
 
 # --- HUJJATLI ISHLAR ---
 @dp.callback_query(F.data == "ord_docs")
@@ -213,7 +216,6 @@ async def ord_docs(cb: CallbackQuery, state: FSMContext):
     await state.set_state(S.doc_type)
     await cb.message.edit_text(TEXTS[lang]["doc_types"], reply_markup=kb_doc_types(lang))
     await cb.answer()
-
 
 @dp.callback_query(F.data.startswith("dt_"))
 async def doc_type_chosen(cb: CallbackQuery, state: FSMContext):
@@ -225,20 +227,14 @@ async def doc_type_chosen(cb: CallbackQuery, state: FSMContext):
     await cb.message.edit_text(TEXTS[lang]["doc_topic"])
     await cb.answer()
 
-
 @dp.message(S.doc_topic)
 async def doc_topic_received(message: Message, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
     await state.update_data(doc_topic=message.text)
     await state.set_state(S.doc_pages)
-    await message.answer(
-        TEXTS[lang]["doc_price_info"] + "\n\n" + TEXTS[lang]["doc_pages"],
-        reply_markup=kb_pages()
-    )
-
-
-@dp.callback_query(F.data.startswith("pg_"))
+    await message.answer(TEXTS[lang]["doc_price_info"] + "\n\n" + TEXTS[lang]["doc_pages"], reply_markup=kb_pages())
+    @dp.callback_query(F.data.startswith("pg_"))
 async def pages_chosen(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
@@ -250,7 +246,6 @@ async def pages_chosen(cb: CallbackQuery, state: FSMContext):
     await cb.message.answer(TEXTS[lang]["ask_contact"])
     await cb.answer()
 
-
 @dp.message(S.doc_contact)
 async def doc_contact_received(message: Message, state: FSMContext):
     data = await state.get_data()
@@ -258,7 +253,7 @@ async def doc_contact_received(message: Message, state: FSMContext):
     await state.update_data(contact=message.text)
     data = await state.get_data()
     await message.answer(TEXTS[lang]["thanks_contact"])
-
+    
     admin_text = (
         "🔔 <b>YANGI BUYURTMA — HUJJAT</b>\n\n"
         f"👤 Mijoz: @{message.from_user.username or 'yo_q'} (ID: <code>{message.from_user.id}</code>)\n"
@@ -275,7 +270,6 @@ async def doc_contact_received(message: Message, state: FSMContext):
         logging.error(f"Admin ga yuborishda xatolik: {e}")
     await state.clear()
 
-
 # --- SAYT VA BOT ---
 @dp.callback_query(F.data == "ord_sb")
 async def ord_sb(cb: CallbackQuery, state: FSMContext):
@@ -284,7 +278,6 @@ async def ord_sb(cb: CallbackQuery, state: FSMContext):
     await state.set_state(S.sb_choice)
     await cb.message.edit_text(TEXTS[lang]["sb_intro"], reply_markup=kb_sb_choice(lang))
     await cb.answer()
-
 
 @dp.callback_query(F.data.in_({"sb_bot", "sb_site"}))
 async def sb_kind_chosen(cb: CallbackQuery, state: FSMContext):
@@ -295,12 +288,8 @@ async def sb_kind_chosen(cb: CallbackQuery, state: FSMContext):
     price = 100000 if cb.data == "sb_bot" else 200000
     await state.update_data(kind=kind_name, base_price=price)
     await state.set_state(S.sb_topic)
-    await cb.message.edit_text(
-        TEXTS[lang]["sb_topic"].format(kind=kind_name),
-        reply_markup=kb_sb_topics(lang)
-    )
+    await cb.message.edit_text(TEXTS[lang]["sb_topic"].format(kind=kind_name), reply_markup=kb_sb_topics(lang))
     await cb.answer()
-
 
 @dp.callback_query(F.data.startswith("st_"))
 async def sb_topic_chosen(cb: CallbackQuery, state: FSMContext):
@@ -313,7 +302,6 @@ async def sb_topic_chosen(cb: CallbackQuery, state: FSMContext):
     await cb.message.edit_text(TEXTS[lang]["sb_details"].format(kind=kind))
     await cb.answer()
 
-
 @dp.message(S.sb_details)
 async def sb_details_received(message: Message, state: FSMContext):
     data = await state.get_data()
@@ -321,7 +309,6 @@ async def sb_details_received(message: Message, state: FSMContext):
     await state.update_data(details=message.text)
     await state.set_state(S.sb_contact)
     await message.answer(TEXTS[lang]["ask_contact"])
-
 
 @dp.message(S.sb_contact)
 async def sb_contact_received(message: Message, state: FSMContext):
@@ -332,7 +319,7 @@ async def sb_contact_received(message: Message, state: FSMContext):
     await message.answer(TEXTS[lang]["thanks_contact"])
 
     admin_text = (
-        f"🔔 <b>YANGI BUYURTMA — {data.get('kind', '').upper()}</b>\n\n"
+        f"🔔 <b>YANGI BUYURTMA — {data.get('kind','').upper()}</b>\n\n"
         f"👤 Mijoz: @{message.from_user.username or 'yo_q'} (ID: <code>{message.from_user.id}</code>)\n"
         f"🌐 Til: {lang}\n\n"
         f"🤖 Tur: <b>{data.get('kind')}</b>\n"
@@ -346,42 +333,75 @@ async def sb_contact_received(message: Message, state: FSMContext):
     except Exception as e:
         logging.error(f"Admin ga yuborishda xatolik: {e}")
     await state.clear()
-
-
+    # ============================================================
+# RENDER UCHUN VEB-SAYT VA TUGMA
 # ============================================================
-# VEB-SAYT (static/index.html va static/script.js)
-# ============================================================
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-STATIC_DIR = os.path.join(BASE_DIR, "static")
-app = Flask(__name__, static_folder=None)
+app = Flask(name)
 
-
-@app.route("/")
+@app.route('/')
 def index():
-    return send_from_directory(STATIC_DIR, "index.html")
-
-
-@app.route("/script.js")
-def script():
-    return send_from_directory(STATIC_DIR, "script.js")
-
-
-@app.route("/logo.png")
-def logo():
-    return send_from_directory(STATIC_DIR, "logo.png")
-
+    html_content = """
+    <!DOCTYPE html>
+    <html lang="uz">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Admin Bot</title>
+        <style>
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body { 
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+                display: flex; justify-content: center; align-items: center; 
+                height: 100vh; 
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); 
+                padding: 20px;
+            }
+            .card { 
+                text-align: center; background: white; padding: 50px 40px; 
+                border-radius: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); 
+                max-width: 450px; width: 100%;
+                animation: fadeIn 0.8s ease-in-out;
+            }
+            @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+            .icon { font-size: 60px; margin-bottom: 20px; display: inline-block; }
+            h1 { color: #1a202c; margin-bottom: 15px; font-size: 28px; font-weight: 700; }
+            p { color: #4a5568; margin-bottom: 35px; font-size: 16px; line-height: 1.6; }
+            .btn { 
+                display: inline-block; 
+                background: linear-gradient(135deg, #0088cc 0%, #005f8f 100%); 
+                color: white; padding: 16px 32px; text-decoration: none; 
+                border-radius: 12px; font-size: 18px; font-weight: bold; 
+                transition: all 0.3s ease; box-shadow: 0 6px 20px rgba(0, 136, 204, 0.4);
+                width: 100%;
+            }
+            .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0, 136, 204, 0.6); }
+            .footer { margin-top: 30px; font-size: 13px; color: #a0aec0; }
+        </style>
+    </head>
+    <body>
+        <div class="card">
+            <span class="icon">👨‍💻</span>
+            <h1>Ziyovuddin Admin Bot</h1>
+            <p>Sayt va Telegram botlar yaratish bo'yicha buyurtmalar uchun pastdagi tugma orqali botimizga o'ting.</p>
+            <a href="https://t.me/eshqoziyevv_bot" class="btn">🤖 Botga O'tish</a>
+            <div class="footer">Tez va sifatli xizmat kafolatlanadi</div>
+        </div>
+    </body>
+    </html>
+    """
+    return html_content
 
 def run_web_server():
     port = int(os.environ.get("PORT", 8080))
     app.run(host="0.0.0.0", port=port)
 
-
 # ============================================================
 # O'Z-O'ZINI UYG'OTISH (SELF-PING)
 # ============================================================
 async def keep_alive():
+    # Render avtomatik bergan URL manzilni oladi (yoki zaxira URL)
     url = os.environ.get("RENDER_EXTERNAL_URL") or "https://botbek-2.onrender.com"
-    await asyncio.sleep(60)
+    await asyncio.sleep(60) 
     while True:
         try:
             async with aiohttp.ClientSession() as session:
@@ -389,18 +409,17 @@ async def keep_alive():
                     print(f"📡 Self-ping holati: {response.status}")
         except Exception as e:
             print(f"❌ Self-ping xatosi: {e}")
-        await asyncio.sleep(600)
-
+        await asyncio.sleep(600) # Har 10 daqiqada
 
 # ============================================================
 # ISHGA TUSHIRISH
 # ============================================================
 async def main():
     print("🤖 Bot ishga tushmoqda...")
-    asyncio.create_task(keep_alive())
-    await bot.delete_webhook(drop_pending_updates=True)
+    asyncio.create_task(keep_alive()) 
+    
+    await bot.delete_webhook(drop_pending_updates=True) 
     await dp.start_polling(bot)
-
 
 if __name__ == "__main__":
     threading.Thread(target=run_web_server, daemon=True).start()
