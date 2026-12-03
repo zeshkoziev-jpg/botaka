@@ -133,14 +133,16 @@ def kb_doc_types(lang):
     ])
     def kb_pages():
         pages = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
-    rows, row = [], []
-    for p in pages:
-        row.append(InlineKeyboardButton(text=str(p), callback_data=f"pg_{p}"))
-        if len(row) == 5:
+        rows, row = [], []
+        for p in pages:
+            row.append(InlineKeyboardButton(text=str(p), callback_data=f"pg_{p}"))
+            if len(row) == 5:
+                rows.append(row)
+                row = []
+        if row:
             rows.append(row)
-            row = []
-    if row: rows.append(row)
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+        return InlineKeyboardMarkup(inline_keyboard=rows)
+    
         
     
 
@@ -236,7 +238,8 @@ async def doc_topic_received(message: Message, state: FSMContext):
     await state.update_data(doc_topic=message.text)
     await state.set_state(S.doc_pages)
     await message.answer(TEXTS[lang]["doc_price_info"] + "\n\n" + TEXTS[lang]["doc_pages"], reply_markup=kb_pages())
-    @dp.callback_query(F.data.startswith("pg_"))
+    
+@dp.callback_query(F.data.startswith("pg_"))
 async def pages_chosen(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
