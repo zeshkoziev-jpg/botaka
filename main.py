@@ -341,7 +341,7 @@ async def sb_contact_received(message: Message, state: FSMContext):
     # ============================================================
 # RENDER UCHUN VEB-SAYT VA TUGMA
 # ============================================================
-app = Flask(name)
+app = Flask(__name__)
 
 @app.route('/')
 def index():
