@@ -132,7 +132,7 @@ def kb_doc_types(lang):
         [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
     ])
     def kb_pages():
-    pages = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
+        pages = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
     rows, row = [], []
     for p in pages:
         row.append(InlineKeyboardButton(text=str(p), callback_data=f"pg_{p}"))
@@ -141,6 +141,8 @@ def kb_doc_types(lang):
             row = []
     if row: rows.append(row)
     return InlineKeyboardMarkup(inline_keyboard=rows)
+        
+    
 
 def kb_sb_choice(lang):
     t = TEXTS[lang]
