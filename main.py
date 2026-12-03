@@ -20,12 +20,22 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 PERSONAL_USERNAME = os.getenv("PERSONAL_USERNAME", "@IT_Ziyovuddin")
 ADMIN_CHAT_ID = int(os.getenv("ADMIN_CHAT_ID", 0))
 
-# --- START UCHUN 3 TA STIKER ---
-START_STICKERS = [
+# --- STIKERLAR RO'YXATI ---
+# 1. Startdan so'ng ketma-ket chiqadigan 3 ta stiker
+STICKERS_START = [
     "CAACAgIAAxkBAAFYpFhrD3v_7sBsd2q638E7VB4yj7d7mgACNrUAAvG3aEiPZ9W99hWz8j0E",
     "CAACAgIAAxkBAAFYqcFrECGx5DbJa48ppa4asvvuuhC-XgACqbAAAkR7cUgNwbuazs422z0E",
     "CAACAgIAAxkBAAFYqcVrECG1e3OdWZbGEQN3THeTlySfKwACB7IAAiH8cEhPlg-6KTSgDj0E"
 ]
+# 2. Til tanlangandan keyin menyu tepasida
+STICKER_MENU = "CAACAgIAAxkBAAFYqddrECL6jz6ZVdj_XZi4v9Er2-PnMwACLKIAAsIceEjyaykpKejGoz0E"
+# 3. Kontakt so'rashdan oldin
+STICKER_CONTACT = "CAACAgIAAxkBAAFYqiFrECm1q4WpeSvYYecHJenWnowTGQACH6AAAocCcUjrRTdOEvVN8z0E"
+# 4. Rahmat degan xabardan keyin
+STICKER_THANKS = "CAACAgIAAxkBAAFYqilrECocOUWxcpvSRSybf6PPiAHX-wACra4AAtf7gUjEZFodL2xwsT0E"
+# 5. Shaxsiy suhbatdan oldin
+STICKER_CHAT = "CAACAgIAAxkBAAFYtA1rEVxQlvBE0KVsucpwEcxik-uHoQAC97QAAoD9kEi0Bvqun9pl9z0E"
+
 
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=BOT_TOKEN)
@@ -131,20 +141,17 @@ def kb_doc_types(lang):
         [InlineKeyboardButton(text=t["dt6"], callback_data="dt_6")],
         [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
     ])
-    def kb_pages():
-        pages = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
-        rows, row = [], []
-        for p in pages:
-            row.append(InlineKeyboardButton(text=str(p), callback_data=f"pg_{p}"))
-            if len(row) == 5:
-                rows.append(row)
-                row = []
-        if row:
+
+def kb_pages():
+    pages = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
+    rows, row = [], []
+    for p in pages:
+        row.append(InlineKeyboardButton(text=str(p), callback_data=f"pg_{p}"))
+        if len(row) == 5:
             rows.append(row)
-        return InlineKeyboardMarkup(inline_keyboard=rows)
-    
-        
-    
+            row = []
+    if row: rows.append(row)
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 def kb_sb_choice(lang):
     t = TEXTS[lang]
@@ -166,11 +173,11 @@ def kb_sb_topics(lang):
         [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
     ])
 
-# --- NARX HISOBLASH ---
 def calc_price(pages: int) -> int:
     if pages <= 30:
         return pages * 2000
     return (30 * 2000) + ((pages - 30) * 1000)
+
 
 # --- HANDLERLAR ---
 @dp.message(CommandStart())
@@ -178,13 +185,14 @@ async def start(message: Message, state: FSMContext):
     await state.clear()
     await state.set_state(S.lang)
     
-    # 3 ta stiker ichidan tasodifiysini tanlab yuborish
-    if START_STICKERS:
+    # STARTDAN SO'NG 3 TA STIKER KETMA-KET
+    if STICKERS_START:
         try:
-            random_sticker = random.choice(START_STICKERS)
-            await message.answer_sticker(random_sticker)
+            for sticker in STICKERS_START:
+                await message.answer_sticker(sticker)
+                await asyncio.sleep(0.3) # Telegram flood limitga tushmasligi uchun kichik tanaffus
         except Exception as e:
-            logging.error(f"Stiker yuborishda xatolik: {e}")
+            logging.error(f"Stiker xatosi: {e}")
             
     await message.answer(TEXTS["uz"]["welcome"], reply_markup=kb_lang())
 
@@ -194,6 +202,13 @@ async def set_lang(cb: CallbackQuery, state: FSMContext):
     await state.update_data(lang=lang)
     await state.set_state(S.main_menu)
     await cb.message.edit_text(TEXTS[lang]["lang_set"])
+    
+    # TIL TANLANGANDAN SO'NG MENYU TEPASIDA STIKER
+    try:
+        await cb.message.answer_sticker(STICKER_MENU)
+    except Exception as e:
+        logging.error(f"Stiker xatosi: {e}")
+
     await cb.message.answer(TEXTS[lang]["main_menu"], reply_markup=kb_main(lang))
     await cb.answer()
 
@@ -209,10 +224,16 @@ async def back_main(cb: CallbackQuery, state: FSMContext):
 async def main_chat(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
+    
+    # SHAXSIY SUHBATDAN OLDIN STIKER
+    try:
+        await cb.message.answer_sticker(STICKER_CHAT)
+    except Exception as e:
+        logging.error(f"Stiker xatosi: {e}")
+
     await cb.message.answer(TEXTS[lang]["chat_msg"])
     await cb.answer()
-
-# --- HUJJATLI ISHLAR ---
+    # --- HUJJATLI ISHLAR ---
 @dp.callback_query(F.data == "ord_docs")
 async def ord_docs(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
@@ -238,7 +259,7 @@ async def doc_topic_received(message: Message, state: FSMContext):
     await state.update_data(doc_topic=message.text)
     await state.set_state(S.doc_pages)
     await message.answer(TEXTS[lang]["doc_price_info"] + "\n\n" + TEXTS[lang]["doc_pages"], reply_markup=kb_pages())
-    
+
 @dp.callback_query(F.data.startswith("pg_"))
 async def pages_chosen(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
@@ -248,6 +269,13 @@ async def pages_chosen(cb: CallbackQuery, state: FSMContext):
     await state.update_data(pages=pages, price=price)
     await state.set_state(S.doc_contact)
     await cb.message.edit_text(TEXTS[lang]["price_result"].format(price=price))
+    
+    # KONTAKT SO'RASHDAN OLDIN STIKER
+    try:
+        await cb.message.answer_sticker(STICKER_CONTACT)
+    except Exception as e:
+        logging.error(f"Stiker xatosi: {e}")
+
     await cb.message.answer(TEXTS[lang]["ask_contact"])
     await cb.answer()
 
@@ -258,6 +286,12 @@ async def doc_contact_received(message: Message, state: FSMContext):
     await state.update_data(contact=message.text)
     data = await state.get_data()
     await message.answer(TEXTS[lang]["thanks_contact"])
+    
+    # RAHMATDAN KEYIN STIKER
+    try:
+        await message.answer_sticker(STICKER_THANKS)
+    except Exception as e:
+        logging.error(f"Stiker xatosi: {e}")
     
     admin_text = (
         "🔔 <b>YANGI BUYURTMA — HUJJAT</b>\n\n"
@@ -295,8 +329,7 @@ async def sb_kind_chosen(cb: CallbackQuery, state: FSMContext):
     await state.set_state(S.sb_topic)
     await cb.message.edit_text(TEXTS[lang]["sb_topic"].format(kind=kind_name), reply_markup=kb_sb_topics(lang))
     await cb.answer()
-
-@dp.callback_query(F.data.startswith("st_"))
+    @dp.callback_query(F.data.startswith("st_"))
 async def sb_topic_chosen(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
@@ -313,6 +346,13 @@ async def sb_details_received(message: Message, state: FSMContext):
     lang = data.get("lang", "uz")
     await state.update_data(details=message.text)
     await state.set_state(S.sb_contact)
+    
+    # KONTAKT SO'RASHDAN OLDIN STIKER
+    try:
+        await message.answer_sticker(STICKER_CONTACT)
+    except Exception as e:
+        logging.error(f"Stiker xatosi: {e}")
+
     await message.answer(TEXTS[lang]["ask_contact"])
 
 @dp.message(S.sb_contact)
@@ -322,6 +362,12 @@ async def sb_contact_received(message: Message, state: FSMContext):
     await state.update_data(contact=message.text)
     data = await state.get_data()
     await message.answer(TEXTS[lang]["thanks_contact"])
+
+    # RAHMATDAN KEYIN STIKER
+    try:
+        await message.answer_sticker(STICKER_THANKS)
+    except Exception as e:
+        logging.error(f"Stiker xatosi: {e}")
 
     admin_text = (
         f"🔔 <b>YANGI BUYURTMA — {data.get('kind','').upper()}</b>\n\n"
@@ -338,7 +384,8 @@ async def sb_contact_received(message: Message, state: FSMContext):
     except Exception as e:
         logging.error(f"Admin ga yuborishda xatolik: {e}")
     await state.clear()
-    # ============================================================
+
+# ============================================================
 # RENDER UCHUN VEB-SAYT VA TUGMA
 # ============================================================
 app = Flask(__name__)
@@ -375,7 +422,7 @@ def index():
                 display: inline-block; 
                 background: linear-gradient(135deg, #0088cc 0%, #005f8f 100%); 
                 color: white; padding: 16px 32px; text-decoration: none; 
-                border-radius: 12px; font-size: 18px; font-weight: bold; 
+                border-radius: 12px; font-size: 18px; font-weight: bold;
                 transition: all 0.3s ease; box-shadow: 0 6px 20px rgba(0, 136, 204, 0.4);
                 width: 100%;
             }
@@ -404,7 +451,6 @@ def run_web_server():
 # O'Z-O'ZINI UYG'OTISH (SELF-PING)
 # ============================================================
 async def keep_alive():
-    # Render avtomatik bergan URL manzilni oladi (yoki zaxira URL)
     url = os.environ.get("RENDER_EXTERNAL_URL") or "https://botbek-2.onrender.com"
     await asyncio.sleep(60) 
     while True:
