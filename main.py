@@ -329,7 +329,8 @@ async def sb_kind_chosen(cb: CallbackQuery, state: FSMContext):
     await state.set_state(S.sb_topic)
     await cb.message.edit_text(TEXTS[lang]["sb_topic"].format(kind=kind_name), reply_markup=kb_sb_topics(lang))
     await cb.answer()
-    @dp.callback_query(F.data.startswith("st_"))
+    
+@dp.callback_query(F.data.startswith("st_"))
 async def sb_topic_chosen(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
