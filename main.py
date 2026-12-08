@@ -418,6 +418,13 @@ async def sb_contact_received(message: Message, state: FSMContext):
     except Exception as e:
         logging.error(f"Admin ga yuborishda xatolik: {e}")
     await state.clear()
+    
+@dp.message()
+async def fallback_handler(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    print(f"⚠️ Noma'lum xabar keldi: {message.text}") # Loglarda ko'rish uchun
+    await message.answer("Iltimos, botni qaytadan ishga tushirish uchun /start buyrug'ini bosing.")
 
 # ============================================================
 # RENDER UCHUN VEB-SAYT VA TUGMA
