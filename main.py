@@ -433,8 +433,7 @@ def index():
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Admin Bot</title>
-        <style>
-            .logo {
+        <style> .logo {
         width: 120px;
         height: 120px;
         margin-bottom: 30px;
@@ -492,15 +491,14 @@ def index():
     .bot-button {
         font-size: 20px;
     }
-}
-        </style>
+}</style>
     </head>
     <body>
         <div class="card">
             <span class="icon">👨‍💻</span>
             <h1>Ziyovuddin Admin Bot</h1>
             <p>Sayt va Telegram botlar yaratish bo'yicha buyurtmalar uchun pastdagi tugma orqali botimizga o'ting.</p>
-            <a href="https://t.me/ZIYOVUDDINADMIN_bot" class="btn">🤖 Botga O'tish</a>
+            <a href="https://t.me/botbekziyovuddin_bot" class="btn">🤖 Botga O'tish</a>
             <div class="footer">Tez va sifatli xizmat kafolatlanadi</div>
         </div>
     </body>
