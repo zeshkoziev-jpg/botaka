@@ -51,7 +51,7 @@ TEXTS = {
         "doc_topic": "✍️ Asosiy mavzuni kiriting:",
         "doc_price_info": "💵 Bitta varaq narxi — 2000 so'm.\n⚠️ Agar varaqlar soni 30 tadan oshsa, dastlabki 30 tasi 2000 so'mdan, qolganlari 1000 so'mdan hisoblanadi.",
         "doc_pages": "📄 Varaqlar sonini tanlang:",
-        "price_result": "💰 Taxminiy narx: {price:,} so'm\n\nMinnatdorchilik bildiramiz! 🙏",
+        "price_result": "Minnatdorchilik bildiramiz! 🙏",
         "sb_intro": "🤖 Qanday ish kerakligini tanlang:",
         "btn_bot": "🤖 Bot — 100,000 so'm", "btn_site": "🌐 Sayt — 200,000 so'm",
         "sb_topic": "📌 {kind} uchun asosiy mavzuni tanlang:",
@@ -59,7 +59,7 @@ TEXTS = {
         "sb_details": "📝 {kind} haqida ma'lumot kiriting:\n(qanday funksiyalar bo'lishi kerak, kimga mo'ljallangan va h.k.):",
         "ask_contact": "📱 Kontaktingizni yuboring (Pastdagi 'Kontaktni ulashish' tugmasini bosing yoki @username yozing):",
         "btn_share_contact": "📱 Kontaktni ulashish",
-        "thanks_contact": "Rahmat! ✅\n\nTez orada siz bilan bog'lanamiz! 📞",
+        "thanks_contact": "Rahmat! ✅\n\nTez orada siz bilan bog'lanamiz! 📞\n\n\nBoshidan boshlash uchun👇 \n\n /start",
         "back": "⬅️ Orqaga", "kind_bot": "Bot", "kind_site": "Sayt"
     },
     "ru": {
@@ -74,7 +74,7 @@ TEXTS = {
         "doc_topic": "✍️ Введите основную тему:",
         "doc_price_info": "💵 Стоимость одного листа — 2000 сум.\n⚠️ Если листов больше 30, первые 30 считаются по 2000 сум, остальные по 1000 сум.",
         "doc_pages": "📄 Выберите количество листов:",
-        "price_result": "💰 Примерная цена: {price:,} сум\n\nБлагодарим вас! 🙏",
+        "price_result": "Благодарим вас! 🙏",
         "sb_intro": "🤖 Выберите что нужно:",
         "btn_bot": "🤖 Бот — 100,000 сум", "btn_site": "🌐 Сайт — 200,000 сум",
         "sb_topic": "📌 Выберите основную тему для {kind}:",
@@ -82,7 +82,7 @@ TEXTS = {
         "sb_details": "📝 Введите информацию о {kind}:\n(какие функции нужны, для кого и т.д.):",
         "ask_contact": "📱 Отправьте ваш контакт (Нажмите кнопку 'Поделиться контактом' ниже или напишите @username):",
         "btn_share_contact": "📱 Поделиться контактом",
-        "thanks_contact": "Спасибо! ✅\n\nМы скоро с вами свяжемся! 📞",
+        "thanks_contact": "Спасибо! ✅\n\nМы скоро с вами свяжемся! 📞 \n\n\nНачнём с самого начала 👇 \n\n /start",
         "back": "⬅️ Назад", "kind_bot": "бота", "kind_site": "сайта"
     },
     "en": {
@@ -97,7 +97,7 @@ TEXTS = {
         "doc_topic": "✍️ Enter the main topic:",
         "doc_price_info": "💵 Price per page — 2000 so'm.\n⚠️ If pages > 30, first 30 cost 2000 each, the rest cost 1000 each.",
         "doc_pages": "📄 Choose the number of pages:",
-        "price_result": "💰 Estimated price: {price:,} so'm\n\nThank you! 🙏",
+        "price_result": "Thank you! 🙏",
         "sb_intro": "🤖 Choose what you need:",
         "btn_bot": "🤖 Bot — 100,000 so'm", "btn_site": "🌐 Website — 200,000 so'm",
         "sb_topic": "📌 Choose main topic for your {kind}:",
@@ -105,7 +105,7 @@ TEXTS = {
         "sb_details": "📝 Enter details about the {kind}:\n(what features are needed, target audience, etc.):",
         "ask_contact": "📱 Send your contact (Click 'Share Contact' below or type @username):",
         "btn_share_contact": "📱 Share Contact",
-        "thanks_contact": "Thank you! ✅\n\nWe will contact you soon! 📞",
+        "thanks_contact": "Thank you! ✅\n\nWe will contact you soon! 📞\n\n\nTo start from the beginning👇 \n\n /start",
         "back": "⬅️ Back", "kind_bot": "bot", "kind_site": "website"
     },
 }
