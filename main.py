@@ -434,34 +434,65 @@ def index():
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Admin Bot</title>
         <style>
-            * { box-sizing: border-box; margin: 0; padding: 0; }
-            body { 
-                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-                display: flex; justify-content: center; align-items: center; 
-                height: 100vh; 
-                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); 
-                padding: 20px;
-            }
-            .card { 
-                text-align: center; background: white; padding: 50px 40px; 
-                border-radius: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.3);
-                max-width: 450px; width: 100%;
-                animation: fadeIn 0.8s ease-in-out;
-            }
-            @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
-            .icon { font-size: 60px; margin-bottom: 20px; display: inline-block; }
-            h1 { color: #1a202c; margin-bottom: 15px; font-size: 28px; font-weight: 700; }
-            p { color: #4a5568; margin-bottom: 35px; font-size: 16px; line-height: 1.6; }
-            .btn { 
-                display: inline-block; 
-                background: linear-gradient(135deg, #0088cc 0%, #005f8f 100%); 
-                color: white; padding: 16px 32px; text-decoration: none; 
-                border-radius: 12px; font-size: 18px; font-weight: bold; 
-                transition: all 0.3s ease; box-shadow: 0 6px 20px rgba(0, 136, 204, 0.4);
-                width: 100%;
-            }
-            .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0, 136, 204, 0.6); }
-            .footer { margin-top: 30px; font-size: 13px; color: #a0aec0; }
+            .logo {
+        width: 120px;
+        height: 120px;
+        margin-bottom: 30px;
+        border-radius: 25px;
+    }
+
+    h1 {
+        font-size: 32px;
+        margin-bottom: 20px;
+    }
+
+    .description {
+        font-size: 19px;
+        margin-bottom: 30px;
+    }
+
+    .bot-button {
+        min-height: 75px;
+        font-size: 23px;
+        border-radius: 25px;
+        gap: 15px;
+    }
+
+    .bot-button img {
+        width: 35px;
+        height: 35px;
+    }
+
+    .footer {
+        font-size: 15px;
+        gap: 12px;
+        margin-top: 30px;
+    }
+
+    .footer::before,
+    .footer::after {
+        width: 35px;
+    }
+}
+
+@media (max-width: 380px) {
+
+    .container {
+        padding: 35px 18px;
+    }
+
+    h1 {
+        font-size: 27px;
+    }
+
+    .description {
+        font-size: 17px;
+    }
+
+    .bot-button {
+        font-size: 20px;
+    }
+}
         </style>
     </head>
     <body>
