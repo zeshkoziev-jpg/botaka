@@ -131,7 +131,7 @@ def kb_main(lang):
         [InlineKeyboardButton(text=t["btn_chat"], callback_data="main_chat")],
         [InlineKeyboardButton(text=t["btn_site_bot"], callback_data="ord_sb")],
     ])
-    def kb_contact_admin(lang):
+def kb_contact_admin(lang):
     t = TEXTS[lang]
     username = PERSONAL_USERNAME.replace("@", "")
     return InlineKeyboardMarkup(inline_keyboard=[
