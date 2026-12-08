@@ -2,13 +2,15 @@ import os
 import asyncio
 import logging
 import threading
-import random
 import aiohttp
 from flask import Flask
 from dotenv import load_dotenv
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import (
+    Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton,
+    ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove
+)
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
@@ -20,22 +22,16 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 PERSONAL_USERNAME = os.getenv("PERSONAL_USERNAME", "@IT_Ziyovuddin")
 ADMIN_CHAT_ID = int(os.getenv("ADMIN_CHAT_ID", 0))
 
-# --- STIKERLAR RO'YXATI ---
-# 1. Startdan so'ng ketma-ket chiqadigan 3 ta stiker
+# --- STIKERLAR ---
 STICKERS_START = [
     "CAACAgIAAxkBAAFYpFhrD3v_7sBsd2q638E7VB4yj7d7mgACNrUAAvG3aEiPZ9W99hWz8j0E",
     "CAACAgIAAxkBAAFYqcFrECGx5DbJa48ppa4asvvuuhC-XgACqbAAAkR7cUgNwbuazs422z0E",
     "CAACAgIAAxkBAAFYqcVrECG1e3OdWZbGEQN3THeTlySfKwACB7IAAiH8cEhPlg-6KTSgDj0E"
 ]
-# 2. Til tanlangandan keyin menyu tepasida
 STICKER_MENU = "CAACAgIAAxkBAAFYqddrECL6jz6ZVdj_XZi4v9Er2-PnMwACLKIAAsIceEjyaykpKejGoz0E"
-# 3. Kontakt so'rashdan oldin
 STICKER_CONTACT = "CAACAgIAAxkBAAFYqiFrECm1q4WpeSvYYecHJenWnowTGQACH6AAAocCcUjrRTdOEvVN8z0E"
-# 4. Rahmat degan xabardan keyin
 STICKER_THANKS = "CAACAgIAAxkBAAFYqilrECocOUWxcpvSRSybf6PPiAHX-wACra4AAtf7gUjEZFodL2xwsT0E"
-# 5. Shaxsiy suhbatdan oldin
 STICKER_CHAT = "CAACAgIAAxkBAAFYtA1rEVxQlvBE0KVsucpwEcxik-uHoQAC97QAAoD9kEi0Bvqun9pl9z0E"
-
 
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=BOT_TOKEN)
@@ -48,7 +44,8 @@ TEXTS = {
         "lang_set": "✅ Til o'zgartirildi: O'zbek 🇺🇿",
         "main_menu": "👇 Quyidagi bo'limlardan birini tanlang:",
         "btn_docs": "📄 Hujjatli ishlar", "btn_chat": "💬 Shaxsiy suhbat", "btn_site_bot": "💻 Sayt va Bot",
-        "chat_msg": f"📞 Mening shaxsiy akkauntim:\n\n{PERSONAL_USERNAME}\n\n✍️ To'g'ridan-to'g'ri yozishingiz mumkin!",
+        "chat_msg": "📞 Mening shaxsiy akkauntim. Quyidagi tugma orqali to'g'ridan-to'g'ri yozishingiz mumkin:",
+        "btn_write_admin": "💬 Admin bilan yozishish",
         "doc_types": "📑 Hujjat turini tanlang:",
         "dt1": "📝 Referat", "dt2": "📚 Kurs ishi", "dt3": "🎓 Diplom ishi", "dt4": "📋 Mustaqil ish", "dt5": "📊 Taqdimot", "dt6": "✍️ Insho",
         "doc_topic": "✍️ Asosiy mavzuni kiriting:",
@@ -60,7 +57,8 @@ TEXTS = {
         "sb_topic": "📌 {kind} uchun asosiy mavzuni tanlang:",
         "st1": "🛒 Online do'kon", "st2": "📰 Yangiliklar", "st3": "🍔 Ovqat yetkazish", "st4": "📚 Ta'lim platformasi", "st5": "💼 Portfolio", "st6": "🎮 Entertainment / O'yin",
         "sb_details": "📝 {kind} haqida ma'lumot kiriting:\n(qanday funksiyalar bo'lishi kerak, kimga mo'ljallangan va h.k.):",
-        "ask_contact": "📱 Telegram kontaktingizni kiriting (masalan: @username yoki telefon raqam):",
+        "ask_contact": "📱 Kontaktingizni yuboring (Pastdagi 'Kontaktni ulashish' tugmasini bosing yoki @username yozing):",
+        "btn_share_contact": "📱 Kontaktni ulashish",
         "thanks_contact": "Rahmat! ✅\n\nTez orada siz bilan bog'lanamiz! 📞",
         "back": "⬅️ Orqaga", "kind_bot": "Bot", "kind_site": "Sayt"
     },
@@ -69,7 +67,8 @@ TEXTS = {
         "lang_set": "✅ Язык изменён: Русский 🇷🇺",
         "main_menu": "👇 Выберите один из разделов:",
         "btn_docs": "📄 Документы", "btn_chat": "💬 Личный чат", "btn_site_bot": "💻 Сайт и Бот",
-        "chat_msg": f"📞 Мой личный аккаунт:\n\n{PERSONAL_USERNAME}\n\n✍️ Можете писать напрямую!",
+        "chat_msg": "📞 Мой личный аккаунт. Нажмите кнопку ниже, чтобы написать мне напрямую:",
+        "btn_write_admin": "💬 Написать админу",
         "doc_types": "📑 Выберите тип документа:",
         "dt1": "📝 Реферат", "dt2": "📚 Курсовая", "dt3": "🎓 Дипломная", "dt4": "📋 Самостоятельная", "dt5": "📊 Презентация", "dt6": "✍️ Эссе",
         "doc_topic": "✍️ Введите основную тему:",
@@ -81,7 +80,8 @@ TEXTS = {
         "sb_topic": "📌 Выберите основную тему для {kind}:",
         "st1": "🛒 Интернет-магазин", "st2": "📰 Новости", "st3": "🍔 Доставка еды", "st4": "📚 Образование", "st5": "💼 Портфолио", "st6": "🎮 Развлечения / Игры",
         "sb_details": "📝 Введите информацию о {kind}:\n(какие функции нужны, для кого и т.д.):",
-        "ask_contact": "📱 Введите ваш Telegram контакт (например: @username или номер телефона):",
+        "ask_contact": "📱 Отправьте ваш контакт (Нажмите кнопку 'Поделиться контактом' ниже или напишите @username):",
+        "btn_share_contact": "📱 Поделиться контактом",
         "thanks_contact": "Спасибо! ✅\n\nМы скоро с вами свяжемся! 📞",
         "back": "⬅️ Назад", "kind_bot": "бота", "kind_site": "сайта"
     },
@@ -90,7 +90,8 @@ TEXTS = {
         "lang_set": "✅ Language changed: English 🇬🇧",
         "main_menu": "👇 Choose one of the sections:",
         "btn_docs": "📄 Documents", "btn_chat": "💬 Personal chat", "btn_site_bot": "💻 Website & Bot",
-        "chat_msg": f"📞 My personal account:\n\n{PERSONAL_USERNAME}\n\n✍️ You can message directly!",
+        "chat_msg": "📞 My personal account. Click the button below to message me directly:",
+        "btn_write_admin": "💬 Message Admin",
         "doc_types": "📑 Choose document type:",
         "dt1": "📝 Essay/Referat", "dt2": "📚 Coursework", "dt3": "🎓 Thesis", "dt4": "📋 Independent work", "dt5": "📊 Presentation", "dt6": "✍️ Essay",
         "doc_topic": "✍️ Enter the main topic:",
@@ -102,7 +103,8 @@ TEXTS = {
         "sb_topic": "📌 Choose main topic for your {kind}:",
         "st1": "🛒 Online store", "st2": "📰 News", "st3": "🍔 Food delivery", "st4": "📚 Education", "st5": "💼 Portfolio", "st6": "🎮 Entertainment / Games",
         "sb_details": "📝 Enter details about the {kind}:\n(what features are needed, target audience, etc.):",
-        "ask_contact": "📱 Enter your Telegram contact (e.g., @username or phone number):",
+        "ask_contact": "📱 Send your contact (Click 'Share Contact' below or type @username):",
+        "btn_share_contact": "📱 Share Contact",
         "thanks_contact": "Thank you! ✅\n\nWe will contact you soon! 📞",
         "back": "⬅️ Back", "kind_bot": "bot", "kind_site": "website"
     },
@@ -129,111 +131,22 @@ def kb_main(lang):
         [InlineKeyboardButton(text=t["btn_chat"], callback_data="main_chat")],
         [InlineKeyboardButton(text=t["btn_site_bot"], callback_data="ord_sb")],
     ])
-
-def kb_doc_types(lang):
-    t = TEXTS[lang]
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=t["dt1"], callback_data="dt_1")],
-        [InlineKeyboardButton(text=t["dt2"], callback_data="dt_2")],
-        [InlineKeyboardButton(text=t["dt3"], callback_data="dt_3")],
-        [InlineKeyboardButton(text=t["dt4"], callback_data="dt_4")],
-        [InlineKeyboardButton(text=t["dt5"], callback_data="dt_5")],
-        [InlineKeyboardButton(text=t["dt6"], callback_data="dt_6")],
-        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
-    ])
-
-def kb_pages():
-    pages = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
-    rows, row = [], []
-    for p in pages:
-        row.append(InlineKeyboardButton(text=str(p), callback_data=f"pg_{p}"))
-        if len(row) == 5:
-            rows.append(row)
-            row = []
-    if row: rows.append(row)
-    return InlineKeyboardMarkup(inline_keyboard=rows)
-
-def kb_sb_choice(lang):
-    t = TEXTS[lang]
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=t["btn_bot"], callback_data="sb_bot")],
-        [InlineKeyboardButton(text=t["btn_site"], callback_data="sb_site")],
-        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
-    ])
-
-def kb_sb_topics(lang):
-    t = TEXTS[lang]
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=t["st1"], callback_data="st_1")],
-        [InlineKeyboardButton(text=t["st2"], callback_data="st_2")],
-        [InlineKeyboardButton(text=t["st3"], callback_data="st_3")],
-        [InlineKeyboardButton(text=t["st4"], callback_data="st_4")],
-        [InlineKeyboardButton(text=t["st5"], callback_data="st_5")],
-        [InlineKeyboardButton(text=t["st6"], callback_data="st_6")],
-        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
-    ])
-
-def calc_price(pages: int) -> int:
-    if pages <= 30:
-        return pages * 2000
-    return (30 * 2000) + ((pages - 30) * 1000)
-
-
-# --- HANDLERLAR ---
-@dp.message(CommandStart())
-async def start(message: Message, state: FSMContext):
-    await state.clear()
-    await state.set_state(S.lang)
-    
-    # STARTDAN SO'NG 3 TA STIKER KETMA-KET
-    if STICKERS_START:
-        try:
-            for sticker in STICKERS_START:
-                await message.answer_sticker(sticker)
-                await asyncio.sleep(0.3) # Telegram flood limitga tushmasligi uchun kichik tanaffus
-        except Exception as e:
-            logging.error(f"Stiker xatosi: {e}")
-            
-    await message.answer(TEXTS["uz"]["welcome"], reply_markup=kb_lang())
-
-@dp.callback_query(F.data.startswith("lang_"))
-async def set_lang(cb: CallbackQuery, state: FSMContext):
-    lang = cb.data.split("_")[1]
-    await state.update_data(lang=lang)
-    await state.set_state(S.main_menu)
-    await cb.message.edit_text(TEXTS[lang]["lang_set"])
-    
-    # TIL TANLANGANDAN SO'NG MENYU TEPASIDA STIKER
-    try:
-        await cb.message.answer_sticker(STICKER_MENU)
-    except Exception as e:
-        logging.error(f"Stiker xatosi: {e}")
-
-    await cb.message.answer(TEXTS[lang]["main_menu"], reply_markup=kb_main(lang))
-    await cb.answer()
-
-@dp.callback_query(F.data == "back_main")
-async def back_main(cb: CallbackQuery, state: FSMContext):
-    data = await state.get_data()
-    lang = data.get("lang", "uz")
-    await state.set_state(S.main_menu)
-    await cb.message.edit_text(TEXTS[lang]["main_menu"], reply_markup=kb_main(lang))
-    await cb.answer()
-
+    # --- SHAXSIY SUHBAT (1-vazifa) ---
 @dp.callback_query(F.data == "main_chat")
 async def main_chat(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
     
-    # SHAXSIY SUHBATDAN OLDIN STIKER
     try:
         await cb.message.answer_sticker(STICKER_CHAT)
     except Exception as e:
         logging.error(f"Stiker xatosi: {e}")
 
-    await cb.message.answer(TEXTS[lang]["chat_msg"])
+    # Tugma orqali shaxsiy akkauntga yo'naltirish
+    await cb.message.answer(TEXTS[lang]["chat_msg"], reply_markup=kb_contact_admin(lang))
     await cb.answer()
-    # --- HUJJATLI ISHLAR ---
+
+# --- HUJJATLI ISHLAR ---
 @dp.callback_query(F.data == "ord_docs")
 async def ord_docs(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
@@ -270,24 +183,32 @@ async def pages_chosen(cb: CallbackQuery, state: FSMContext):
     await state.set_state(S.doc_contact)
     await cb.message.edit_text(TEXTS[lang]["price_result"].format(price=price))
     
-    # KONTAKT SO'RASHDAN OLDIN STIKER
     try:
         await cb.message.answer_sticker(STICKER_CONTACT)
     except Exception as e:
         logging.error(f"Stiker xatosi: {e}")
 
-    await cb.message.answer(TEXTS[lang]["ask_contact"])
+    # Pastki klaviatura orqali kontakt so'rash (2-vazifa)
+    await cb.message.answer(TEXTS[lang]["ask_contact"], reply_markup=kb_request_contact(lang))
     await cb.answer()
 
 @dp.message(S.doc_contact)
 async def doc_contact_received(message: Message, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
-    await state.update_data(contact=message.text)
-    data = await state.get_data()
-    await message.answer(TEXTS[lang]["thanks_contact"])
     
-    # RAHMATDAN KEYIN STIKER
+    # Kontaktni olish (tugmami yoki matn orqalimi tekshiramiz)
+    if message.contact:
+        contact = message.contact.phone_number
+    else:
+        contact = message.text
+    
+    await state.update_data(contact=contact)
+    data = await state.get_data()
+    
+    # Klaviaturani o'chirib, rahmat aytamiz
+    await message.answer(TEXTS[lang]["thanks_contact"], reply_markup=ReplyKeyboardRemove())
+    
     try:
         await message.answer_sticker(STICKER_THANKS)
     except Exception as e:
@@ -301,7 +222,7 @@ async def doc_contact_received(message: Message, state: FSMContext):
         f"✍️ Mavzu: {data.get('doc_topic')}\n"
         f"📄 Varaqlar: {data.get('pages')}\n"
         f"💰 Narx: {data.get('price'):,} so'm\n"
-        f"📱 Kontakt: {message.text}"
+        f"📱 Kontakt: {contact}"
     )
     try:
         await bot.send_message(ADMIN_CHAT_ID, admin_text, parse_mode="HTML")
@@ -317,8 +238,114 @@ async def ord_sb(cb: CallbackQuery, state: FSMContext):
     await state.set_state(S.sb_choice)
     await cb.message.edit_text(TEXTS[lang]["sb_intro"], reply_markup=kb_sb_choice(lang))
     await cb.answer()
+    # --- SHAXSIY SUHBAT (1-vazifa) ---
+@dp.callback_query(F.data == "main_chat")
+async def main_chat(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    
+    try:
+        await cb.message.answer_sticker(STICKER_CHAT)
+    except Exception as e:
+        logging.error(f"Stiker xatosi: {e}")
 
-@dp.callback_query(F.data.in_({"sb_bot", "sb_site"}))
+    # Tugma orqali shaxsiy akkauntga yo'naltirish
+    await cb.message.answer(TEXTS[lang]["chat_msg"], reply_markup=kb_contact_admin(lang))
+    await cb.answer()
+
+# --- HUJJATLI ISHLAR ---
+@dp.callback_query(F.data == "ord_docs")
+async def ord_docs(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    await state.set_state(S.doc_type)
+    await cb.message.edit_text(TEXTS[lang]["doc_types"], reply_markup=kb_doc_types(lang))
+    await cb.answer()
+
+@dp.callback_query(F.data.startswith("dt_"))
+async def doc_type_chosen(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    idx = cb.data.split("_")[1]
+    await state.update_data(doc_type=TEXTS[lang][f"dt{idx}"])
+    await state.set_state(S.doc_topic)
+    await cb.message.edit_text(TEXTS[lang]["doc_topic"])
+    await cb.answer()
+
+@dp.message(S.doc_topic)
+async def doc_topic_received(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    await state.update_data(doc_topic=message.text)
+    await state.set_state(S.doc_pages)
+    await message.answer(TEXTS[lang]["doc_price_info"] + "\n\n" + TEXTS[lang]["doc_pages"], reply_markup=kb_pages())
+
+@dp.callback_query(F.data.startswith("pg_"))
+async def pages_chosen(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    pages = int(cb.data.split("_")[1])
+    price = calc_price(pages)
+    await state.update_data(pages=pages, price=price)
+    await state.set_state(S.doc_contact)
+    await cb.message.edit_text(TEXTS[lang]["price_result"].format(price=price))
+    
+    try:
+        await cb.message.answer_sticker(STICKER_CONTACT)
+    except Exception as e:
+        logging.error(f"Stiker xatosi: {e}")
+
+    # Pastki klaviatura orqali kontakt so'rash (2-vazifa)
+    await cb.message.answer(TEXTS[lang]["ask_contact"], reply_markup=kb_request_contact(lang))
+    await cb.answer()
+
+@dp.message(S.doc_contact)
+async def doc_contact_received(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    
+    # Kontaktni olish (tugmami yoki matn orqalimi tekshiramiz)
+    if message.contact:
+        contact = message.contact.phone_number
+    else:
+        contact = message.text
+    
+    await state.update_data(contact=contact)
+    data = await state.get_data()
+    
+    # Klaviaturani o'chirib, rahmat aytamiz
+    await message.answer(TEXTS[lang]["thanks_contact"], reply_markup=ReplyKeyboardRemove())
+    
+    try:
+        await message.answer_sticker(STICKER_THANKS)
+    except Exception as e:
+        logging.error(f"Stiker xatosi: {e}")
+    
+    admin_text = (
+        "🔔 <b>YANGI BUYURTMA — HUJJAT</b>\n\n"
+        f"👤 Mijoz: @{message.from_user.username or 'yo_q'} (ID: <code>{message.from_user.id}</code>)\n"
+        f"🌐 Til: {lang}\n\n"
+        f"📑 Hujjat turi: <b>{data.get('doc_type')}</b>\n"
+        f"✍️ Mavzu: {data.get('doc_topic')}\n"
+        f"📄 Varaqlar: {data.get('pages')}\n"
+        f"💰 Narx: {data.get('price'):,} so'm\n"
+        f"📱 Kontakt: {contact}"
+    )
+    try:
+        await bot.send_message(ADMIN_CHAT_ID, admin_text, parse_mode="HTML")
+    except Exception as e:
+        logging.error(f"Admin ga yuborishda xatolik: {e}")
+    await state.clear()
+
+# --- SAYT VA BOT ---
+@dp.callback_query(F.data == "ord_sb")
+async def ord_sb(cb: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = data.get("lang", "uz")
+    await state.set_state(S.sb_choice)
+    await cb.message.edit_text(TEXTS[lang]["sb_intro"], reply_markup=kb_sb_choice(lang))
+    await cb.answer()
+    @dp.callback_query(F.data.in_({"sb_bot", "sb_site"}))
 async def sb_kind_chosen(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
@@ -329,7 +356,7 @@ async def sb_kind_chosen(cb: CallbackQuery, state: FSMContext):
     await state.set_state(S.sb_topic)
     await cb.message.edit_text(TEXTS[lang]["sb_topic"].format(kind=kind_name), reply_markup=kb_sb_topics(lang))
     await cb.answer()
-    
+
 @dp.callback_query(F.data.startswith("st_"))
 async def sb_topic_chosen(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
@@ -348,23 +375,29 @@ async def sb_details_received(message: Message, state: FSMContext):
     await state.update_data(details=message.text)
     await state.set_state(S.sb_contact)
     
-    # KONTAKT SO'RASHDAN OLDIN STIKER
     try:
         await message.answer_sticker(STICKER_CONTACT)
     except Exception as e:
         logging.error(f"Stiker xatosi: {e}")
 
-    await message.answer(TEXTS[lang]["ask_contact"])
+    # Pastki klaviatura orqali kontakt so'rash (2-vazifa)
+    await message.answer(TEXTS[lang]["ask_contact"], reply_markup=kb_request_contact(lang))
 
 @dp.message(S.sb_contact)
 async def sb_contact_received(message: Message, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
-    await state.update_data(contact=message.text)
+    
+    if message.contact:
+        contact = message.contact.phone_number
+    else:
+        contact = message.text
+        
+    await state.update_data(contact=contact)
     data = await state.get_data()
-    await message.answer(TEXTS[lang]["thanks_contact"])
+    
+    await message.answer(TEXTS[lang]["thanks_contact"], reply_markup=ReplyKeyboardRemove())
 
-    # RAHMATDAN KEYIN STIKER
     try:
         await message.answer_sticker(STICKER_THANKS)
     except Exception as e:
@@ -378,7 +411,7 @@ async def sb_contact_received(message: Message, state: FSMContext):
         f"📌 Mavzu: {data.get('topic')}\n"
         f"💰 Narx: {data.get('base_price'):,} so'm\n"
         f"📝 Ma'lumot: {data.get('details')}\n"
-        f"📱 Kontakt: {message.text}"
+        f"📱 Kontakt: {contact}"
     )
     try:
         await bot.send_message(ADMIN_CHAT_ID, admin_text, parse_mode="HTML")
@@ -411,7 +444,7 @@ def index():
             }
             .card { 
                 text-align: center; background: white; padding: 50px 40px; 
-                border-radius: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); 
+                border-radius: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.3);
                 max-width: 450px; width: 100%;
                 animation: fadeIn 0.8s ease-in-out;
             }
@@ -423,7 +456,7 @@ def index():
                 display: inline-block; 
                 background: linear-gradient(135deg, #0088cc 0%, #005f8f 100%); 
                 color: white; padding: 16px 32px; text-decoration: none; 
-                border-radius: 12px; font-size: 18px; font-weight: bold;
+                border-radius: 12px; font-size: 18px; font-weight: bold; 
                 transition: all 0.3s ease; box-shadow: 0 6px 20px rgba(0, 136, 204, 0.4);
                 width: 100%;
             }
@@ -436,7 +469,7 @@ def index():
             <span class="icon">👨‍💻</span>
             <h1>Ziyovuddin Admin Bot</h1>
             <p>Sayt va Telegram botlar yaratish bo'yicha buyurtmalar uchun pastdagi tugma orqali botimizga o'ting.</p>
-            <a href="https://t.me/eshqoziyevv_bot" class="btn">🤖 Botga O'tish</a>
+            <a href="https://t.me/ZIYOVUDDINADMIN_bot" class="btn">🤖 Botga O'tish</a>
             <div class="footer">Tez va sifatli xizmat kafolatlanadi</div>
         </div>
     </body>
@@ -461,7 +494,7 @@ async def keep_alive():
                     print(f"📡 Self-ping holati: {response.status}")
         except Exception as e:
             print(f"❌ Self-ping xatosi: {e}")
-        await asyncio.sleep(600) # Har 10 daqiqada
+        await asyncio.sleep(600) 
 
 # ============================================================
 # ISHGA TUSHIRISH
@@ -476,3 +509,4 @@ async def main():
 if __name__ == "__main__":
     threading.Thread(target=run_web_server, daemon=True).start()
     asyncio.run(main())
+    
