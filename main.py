@@ -18,7 +18,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 # --- SOZLAMALAR ---
 load_dotenv()
 
-BOT_TOKEN = os.getenv BOT_TOKEN
+BOT_TOKEN = os.getenv (BOT_TOKEN)
 PERSONAL_USERNAME = os.getenv("PERSONAL_USERNAME", "@IT_Ziyovuddin")
 ADMIN_CHAT_ID = int(os.getenv("ADMIN_CHAT_ID", 0))
 
