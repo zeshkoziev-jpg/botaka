@@ -232,7 +232,7 @@ async def back_main(cb: CallbackQuery, state: FSMContext):
     await state.set_state(S.main_menu)
     await cb.message.edit_text(TEXTS[lang]["main_menu"], reply_markup=kb_main(lang))
     await cb.answer()
-    @dp.callback_query(F.data == "main_chat")
+@dp.callback_query(F.data == "main_chat")
 async def main_chat(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
