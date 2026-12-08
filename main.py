@@ -345,7 +345,7 @@ async def ord_sb(cb: CallbackQuery, state: FSMContext):
     await state.set_state(S.sb_choice)
     await cb.message.edit_text(TEXTS[lang]["sb_intro"], reply_markup=kb_sb_choice(lang))
     await cb.answer()
-    @dp.callback_query(F.data.in_({"sb_bot", "sb_site"}))
+@dp.callback_query(F.data.in_({"sb_bot", "sb_site"}))
 async def sb_kind_chosen(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
