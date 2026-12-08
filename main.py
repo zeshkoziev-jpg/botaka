@@ -18,7 +18,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 # --- SOZLAMALAR ---
 load_dotenv()
 
-BOT_TOKEN = os.getenv ("BOT_TOKEN")
+BOT_TOKEN = os.getenv("BOT_TOKEN")
 PERSONAL_USERNAME = os.getenv("PERSONAL_USERNAME", "@IT_Ziyovuddin")
 ADMIN_CHAT_ID = int(os.getenv("ADMIN_CHAT_ID", 0))
 
@@ -131,149 +131,108 @@ def kb_main(lang):
         [InlineKeyboardButton(text=t["btn_chat"], callback_data="main_chat")],
         [InlineKeyboardButton(text=t["btn_site_bot"], callback_data="ord_sb")],
     ])
-    
-@dp.message(CommandStart())
-async def start(message: Message, state: FSMContext):
-    await state.clear()
-    await state.set_state(S.lang)
-    
-    # Stikerlarni ketma-ket yuborish
-    if STICKERS_START:
-        try:
-            for sticker in STICKERS_START:
-                await message.answer_sticker(sticker)
-                await asyncio.sleep(0.3)
-        except Exception as e:
-            logging.error(f"Stiker xatosi: {e}")
-            
-    await message.answer(TEXTS["uz"]["welcome"], reply_markup=kb_lang())
-    
-    # --- SHAXSIY SUHBAT (1-vazifa) ---
-@dp.callback_query(F.data == "main_chat")
-async def main_chat(cb: CallbackQuery, state: FSMContext):
-    data = await state.get_data()
-    lang = data.get("lang", "uz")
-    
-    try:
-        await cb.message.answer_sticker(STICKER_CHAT)
-    except Exception as e:
-        logging.error(f"Stiker xatosi: {e}")
+    def kb_contact_admin(lang):
+    t = TEXTS[lang]
+    username = PERSONAL_USERNAME.replace("@", "")
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["btn_write_admin"], url=f"https://t.me/{username}")]
+    ])
 
-    # Tugma orqali shaxsiy akkauntga yo'naltirish
-    await cb.message.answer(TEXTS[lang]["chat_msg"], reply_markup=kb_contact_admin(lang))
-    await cb.answer()
+def kb_doc_types(lang):
+    t = TEXTS[lang]
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["dt1"], callback_data="dt_1")],
+        [InlineKeyboardButton(text=t["dt2"], callback_data="dt_2")],
+        [InlineKeyboardButton(text=t["dt3"], callback_data="dt_3")],
+        [InlineKeyboardButton(text=t["dt4"], callback_data="dt_4")],
+        [InlineKeyboardButton(text=t["dt5"], callback_data="dt_5")],
+        [InlineKeyboardButton(text=t["dt6"], callback_data="dt_6")],
+        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
+    ])
 
-# --- HUJJATLI ISHLAR ---
-@dp.callback_query(F.data == "ord_docs")
-async def ord_docs(cb: CallbackQuery, state: FSMContext):
-    data = await state.get_data()
-    lang = data.get("lang", "uz")
-    await state.set_state(S.doc_type)
-    await cb.message.edit_text(TEXTS[lang]["doc_types"], reply_markup=kb_doc_types(lang))
-    await cb.answer()
+def kb_pages():
+    pages = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
+    rows, row = [], []
+    for p in pages:
+        row.append(InlineKeyboardButton(text=str(p), callback_data=f"pg_{p}"))
+        if len(row) == 5:
+            rows.append(row)
+            row = []
+    if row: rows.append(row)
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
-@dp.message(CommandStart())
-async def start(message: Message, state: FSMContext):
-    await state.clear()
-    await state.set_state(S.lang)
-    
-    # Stikerlarni ketma-ket yuborish
-    if STICKERS_START:
-        try:
-            for sticker in STICKERS_START:
-                await message.answer_sticker(sticker)
-                await asyncio.sleep(0.3)
-        except Exception as e:
-            logging.error(f"Stiker xatosi: {e}")
-            
-    await message.answer(TEXTS["uz"]["welcome"], reply_markup=kb_lang())
+def kb_sb_choice(lang):
+    t = TEXTS[lang]
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["btn_bot"], callback_data="sb_bot")],
+        [InlineKeyboardButton(text=t["btn_site"], callback_data="sb_site")],
+        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
+    ])
 
+def kb_sb_topics(lang):
+    t = TEXTS[lang]
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["st1"], callback_data="st_1")],
+        [InlineKeyboardButton(text=t["st2"], callback_data="st_2")],
+        [InlineKeyboardButton(text=t["st3"], callback_data="st_3")],
+        [InlineKeyboardButton(text=t["st4"], callback_data="st_4")],
+        [InlineKeyboardButton(text=t["st5"], callback_data="st_5")],
+        [InlineKeyboardButton(text=t["st6"], callback_data="st_6")],
+        [InlineKeyboardButton(text=t["back"], callback_data="back_main")],
+    ])
 
-@dp.callback_query(F.data.startswith("dt_"))
-async def doc_type_chosen(cb: CallbackQuery, state: FSMContext):
-    data = await state.get_data()
-    lang = data.get("lang", "uz")
-    idx = cb.data.split("_")[1]
-    await state.update_data(doc_type=TEXTS[lang][f"dt{idx}"])
-    await state.set_state(S.doc_topic)
-    await cb.message.edit_text(TEXTS[lang]["doc_topic"])
-    await cb.answer()
-
-@dp.message(S.doc_topic)
-async def doc_topic_received(message: Message, state: FSMContext):
-    data = await state.get_data()
-    lang = data.get("lang", "uz")
-    await state.update_data(doc_topic=message.text)
-    await state.set_state(S.doc_pages)
-    await message.answer(TEXTS[lang]["doc_price_info"] + "\n\n" + TEXTS[lang]["doc_pages"], reply_markup=kb_pages())
-
-@dp.callback_query(F.data.startswith("pg_"))
-async def pages_chosen(cb: CallbackQuery, state: FSMContext):
-    data = await state.get_data()
-    lang = data.get("lang", "uz")
-    pages = int(cb.data.split("_")[1])
-    price = calc_price(pages)
-    await state.update_data(pages=pages, price=price)
-    await state.set_state(S.doc_contact)
-    await cb.message.edit_text(TEXTS[lang]["price_result"].format(price=price))
-    
-    try:
-        await cb.message.answer_sticker(STICKER_CONTACT)
-    except Exception as e:
-        logging.error(f"Stiker xatosi: {e}")
-
-    # Pastki klaviatura orqali kontakt so'rash (2-vazifa)
-    await cb.message.answer(TEXTS[lang]["ask_contact"], reply_markup=kb_request_contact(lang))
-    await cb.answer()
-
-@dp.message(S.doc_contact)
-async def doc_contact_received(message: Message, state: FSMContext):
-    data = await state.get_data()
-    lang = data.get("lang", "uz")
-    
-    # Kontaktni olish (tugmami yoki matn orqalimi tekshiramiz)
-    if message.contact:
-        contact = message.contact.phone_number
-    else:
-        contact = message.text
-    
-    await state.update_data(contact=contact)
-    data = await state.get_data()
-    
-    # Klaviaturani o'chirib, rahmat aytamiz
-    await message.answer(TEXTS[lang]["thanks_contact"], reply_markup=ReplyKeyboardRemove())
-    
-    try:
-        await message.answer_sticker(STICKER_THANKS)
-    except Exception as e:
-        logging.error(f"Stiker xatosi: {e}")
-    
-    admin_text = (
-        "🔔 <b>YANGI BUYURTMA — HUJJAT</b>\n\n"
-        f"👤 Mijoz: @{message.from_user.username or 'yo_q'} (ID: <code>{message.from_user.id}</code>)\n"
-        f"🌐 Til: {lang}\n\n"
-        f"📑 Hujjat turi: <b>{data.get('doc_type')}</b>\n"
-        f"✍️ Mavzu: {data.get('doc_topic')}\n"
-        f"📄 Varaqlar: {data.get('pages')}\n"
-        f"💰 Narx: {data.get('price'):,} so'm\n"
-        f"📱 Kontakt: {contact}"
+def kb_request_contact(lang):
+    t = TEXTS[lang]
+    return ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text=t["btn_share_contact"], request_contact=True)]],
+        resize_keyboard=True,
+        one_time_keyboard=True
     )
-    try:
-        await bot.send_message(ADMIN_CHAT_ID, admin_text, parse_mode="HTML")
-    except Exception as e:
-        logging.error(f"Admin ga yuborishda xatolik: {e}")
-    await state.clear()
 
-# --- SAYT VA BOT ---
-@dp.callback_query(F.data == "ord_sb")
-async def ord_sb(cb: CallbackQuery, state: FSMContext):
+def calc_price(pages: int) -> int:
+    if pages <= 30:
+        return pages * 2000
+    return (30 * 2000) + ((pages - 30) * 1000)
+
+# --- HANDLERLAR ---
+@dp.message(CommandStart())
+async def start(message: Message, state: FSMContext):
+    await state.clear()
+    await state.set_state(S.lang)
+    
+    if STICKERS_START:
+        try:
+            for sticker in STICKERS_START:
+                await message.answer_sticker(sticker)
+                await asyncio.sleep(0.3)
+        except Exception as e:
+            logging.error(f"Stiker xatosi: {e}")
+            
+    await message.answer(TEXTS["uz"]["welcome"], reply_markup=kb_lang())
+
+@dp.callback_query(F.data.startswith("lang_"))
+async def set_lang(cb: CallbackQuery, state: FSMContext):
+    lang = cb.data.split("_")[1]
+    await state.update_data(lang=lang)
+    await state.set_state(S.main_menu)
+    await cb.message.edit_text(TEXTS[lang]["lang_set"])
+    
+    try:
+        await cb.message.answer_sticker(STICKER_MENU)
+    except Exception as e:
+        logging.error(f"Stiker xatosi: {e}")
+
+    await cb.message.answer(TEXTS[lang]["main_menu"], reply_markup=kb_main(lang))
+    await cb.answer()
+
+@dp.callback_query(F.data == "back_main")
+async def back_main(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
-    await state.set_state(S.sb_choice)
-    await cb.message.edit_text(TEXTS[lang]["sb_intro"], reply_markup=kb_sb_choice(lang))
+    await state.set_state(S.main_menu)
+    await cb.message.edit_text(TEXTS[lang]["main_menu"], reply_markup=kb_main(lang))
     await cb.answer()
-    # --- SHAXSIY SUHBAT (1-vazifa) ---
-@dp.callback_query(F.data == "main_chat")
+    @dp.callback_query(F.data == "main_chat")
 async def main_chat(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
@@ -283,7 +242,6 @@ async def main_chat(cb: CallbackQuery, state: FSMContext):
     except Exception as e:
         logging.error(f"Stiker xatosi: {e}")
 
-    # Tugma orqali shaxsiy akkauntga yo'naltirish
     await cb.message.answer(TEXTS[lang]["chat_msg"], reply_markup=kb_contact_admin(lang))
     await cb.answer()
 
@@ -329,7 +287,6 @@ async def pages_chosen(cb: CallbackQuery, state: FSMContext):
     except Exception as e:
         logging.error(f"Stiker xatosi: {e}")
 
-    # Pastki klaviatura orqali kontakt so'rash (2-vazifa)
     await cb.message.answer(TEXTS[lang]["ask_contact"], reply_markup=kb_request_contact(lang))
     await cb.answer()
 
@@ -338,7 +295,6 @@ async def doc_contact_received(message: Message, state: FSMContext):
     data = await state.get_data()
     lang = data.get("lang", "uz")
     
-    # Kontaktni olish (tugmami yoki matn orqalimi tekshiramiz)
     if message.contact:
         contact = message.contact.phone_number
     else:
@@ -347,7 +303,6 @@ async def doc_contact_received(message: Message, state: FSMContext):
     await state.update_data(contact=contact)
     data = await state.get_data()
     
-    # Klaviaturani o'chirib, rahmat aytamiz
     await message.answer(TEXTS[lang]["thanks_contact"], reply_markup=ReplyKeyboardRemove())
     
     try:
@@ -379,6 +334,7 @@ async def ord_sb(cb: CallbackQuery, state: FSMContext):
     await state.set_state(S.sb_choice)
     await cb.message.edit_text(TEXTS[lang]["sb_intro"], reply_markup=kb_sb_choice(lang))
     await cb.answer()
+
 @dp.callback_query(F.data.in_({"sb_bot", "sb_site"}))
 async def sb_kind_chosen(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
@@ -414,7 +370,6 @@ async def sb_details_received(message: Message, state: FSMContext):
     except Exception as e:
         logging.error(f"Stiker xatosi: {e}")
 
-    # Pastki klaviatura orqali kontakt so'rash (2-vazifa)
     await message.answer(TEXTS[lang]["ask_contact"], reply_markup=kb_request_contact(lang))
 
 @dp.message(S.sb_contact)
@@ -452,8 +407,6 @@ async def sb_contact_received(message: Message, state: FSMContext):
     except Exception as e:
         logging.error(f"Admin ga yuborishda xatolik: {e}")
     await state.clear()
-    
-
 
 # ============================================================
 # RENDER UCHUN VEB-SAYT VA TUGMA
@@ -469,72 +422,43 @@ def index():
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Admin Bot</title>
-        <style> .logo {
-        width: 120px;
-        height: 120px;
-        margin-bottom: 30px;
-        border-radius: 25px;
-    }
-
-    h1 {
-        font-size: 32px;
-        margin-bottom: 20px;
-    }
-
-    .description {
-        font-size: 19px;
-        margin-bottom: 30px;
-    }
-
-    .bot-button {
-        min-height: 75px;
-        font-size: 23px;
-        border-radius: 25px;
-        gap: 15px;
-    }
-
-    .bot-button img {
-        width: 35px;
-        height: 35px;
-    }
-
-    .footer {
-        font-size: 15px;
-        gap: 12px;
-        margin-top: 30px;
-    }
-
-    .footer::before,
-    .footer::after {
-        width: 35px;
-    }
-}
-
-@media (max-width: 380px) {
-
-    .container {
-        padding: 35px 18px;
-    }
-
-    h1 {
-        font-size: 27px;
-    }
-
-    .description {
-        font-size: 17px;
-    }
-
-    .bot-button {
-        font-size: 20px;
-    }
-}</style>
+        <style>
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body { 
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+                display: flex; justify-content: center; align-items: center; 
+                height: 100vh; 
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); 
+                padding: 20px;
+            }
+            .card { 
+                text-align: center; background: white; padding: 50px 40px; 
+                border-radius: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); 
+                max-width: 450px; width: 100%;
+                animation: fadeIn 0.8s ease-in-out;
+                }
+            @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+            .icon { font-size: 60px; margin-bottom: 20px; display: inline-block; }
+            h1 { color: #1a202c; margin-bottom: 15px; font-size: 28px; font-weight: 700; }
+            p { color: #4a5568; margin-bottom: 35px; font-size: 16px; line-height: 1.6; }
+            .btn { 
+                display: inline-block; 
+                background: linear-gradient(135deg, #0088cc 0%, #005f8f 100%); 
+                color: white; padding: 16px 32px; text-decoration: none; 
+                border-radius: 12px; font-size: 18px; font-weight: bold;
+                transition: all 0.3s ease; box-shadow: 0 6px 20px rgba(0, 136, 204, 0.4);
+                width: 100%;
+            }
+            .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0, 136, 204, 0.6); }
+            .footer { margin-top: 30px; font-size: 13px; color: #a0aec0; }
+        </style>
     </head>
     <body>
         <div class="card">
             <span class="icon">👨‍💻</span>
             <h1>Ziyovuddin Admin Bot</h1>
             <p>Sayt va Telegram botlar yaratish bo'yicha buyurtmalar uchun pastdagi tugma orqali botimizga o'ting.</p>
-            <a href="https://t.me/botbekziyovuddin_bot" class="btn">🤖 Botga O'tish</a>
+            <a href="https://t.me/ZIYOVUDDINADMIN_bot" class="btn">🤖 Botga O'tish</a>
             <div class="footer">Tez va sifatli xizmat kafolatlanadi</div>
         </div>
     </body>
@@ -550,7 +474,7 @@ def run_web_server():
 # O'Z-O'ZINI UYG'OTISH (SELF-PING)
 # ============================================================
 async def keep_alive():
-    url = os.environ.get("RENDER_EXTERNAL_URL") or "https://botbek-2.onrender.com"
+    url = os.environ.get("RENDER_EXTERNAL_URL") or "https://botaka.onrender.com"
     await asyncio.sleep(60) 
     while True:
         try:
@@ -574,4 +498,3 @@ async def main():
 if __name__ == "__main__":
     threading.Thread(target=run_web_server, daemon=True).start()
     asyncio.run(main())
-    
