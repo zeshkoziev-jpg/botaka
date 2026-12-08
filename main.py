@@ -172,6 +172,23 @@ async def ord_docs(cb: CallbackQuery, state: FSMContext):
     await cb.message.edit_text(TEXTS[lang]["doc_types"], reply_markup=kb_doc_types(lang))
     await cb.answer()
 
+@dp.message(CommandStart())
+async def start(message: Message, state: FSMContext):
+    await state.clear()
+    await state.set_state(S.lang)
+    
+    # Stikerlarni ketma-ket yuborish
+    if STICKERS_START:
+        try:
+            for sticker in STICKERS_START:
+                await message.answer_sticker(sticker)
+                await asyncio.sleep(0.3)
+        except Exception as e:
+            logging.error(f"Stiker xatosi: {e}")
+            
+    await message.answer(TEXTS["uz"]["welcome"], reply_markup=kb_lang())
+
+
 @dp.callback_query(F.data.startswith("dt_"))
 async def doc_type_chosen(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
