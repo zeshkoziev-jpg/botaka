@@ -131,6 +131,23 @@ def kb_main(lang):
         [InlineKeyboardButton(text=t["btn_chat"], callback_data="main_chat")],
         [InlineKeyboardButton(text=t["btn_site_bot"], callback_data="ord_sb")],
     ])
+    
+@dp.message(CommandStart())
+async def start(message: Message, state: FSMContext):
+    await state.clear()
+    await state.set_state(S.lang)
+    
+    # Stikerlarni ketma-ket yuborish
+    if STICKERS_START:
+        try:
+            for sticker in STICKERS_START:
+                await message.answer_sticker(sticker)
+                await asyncio.sleep(0.3)
+        except Exception as e:
+            logging.error(f"Stiker xatosi: {e}")
+            
+    await message.answer(TEXTS["uz"]["welcome"], reply_markup=kb_lang())
+    
     # --- SHAXSIY SUHBAT (1-vazifa) ---
 @dp.callback_query(F.data == "main_chat")
 async def main_chat(cb: CallbackQuery, state: FSMContext):
