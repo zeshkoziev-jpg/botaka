@@ -33,6 +33,10 @@ STICKER_CONTACT = "CAACAgIAAxkBAAFYqiFrECm1q4WpeSvYYecHJenWnowTGQACH6AAAocCcUjrR
 STICKER_THANKS = "CAACAgIAAxkBAAFYqilrECocOUWxcpvSRSybf6PPiAHX-wACra4AAtf7gUjEZFodL2xwsT0E"
 STICKER_CHAT = "CAACAgIAAxkBAAFYtA1rEVxQlvBE0KVsucpwEcxik-uHoQAC97QAAoD9kEi0Bvqun9pl9z0E"
 
+# --- QORA RO'YXAT (BLACKLIST) ---
+BANNED_USERNAMES = ["uz67s"]  # @ belgisisiz yoziladi
+BANNED_PHONES = ["+998951651805"]
+
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher(storage=MemoryStorage())
@@ -197,6 +201,18 @@ def calc_price(pages: int) -> int:
 # --- HANDLERLAR ---
 @dp.message(CommandStart())
 async def start(message: Message, state: FSMContext):
+    # 1. QORA RO'YXATNI TEKSHIRISH
+    user_username = message.from_user.username.lower() if message.from_user.username else ""
+    
+    if user_username in BANNED_USERNAMES:
+        await message.answer("Sizni bu botdan foydalanishingiz uchun Ziyovuddin ruxsat bermaydi❌")
+        return  # Bot to'xtaydi, boshqa narsa yubormaydi
+    
+    if message.contact and message.contact.phone_number in BANNED_PHONES:
+        await message.answer("Sizni bu botdan foydalanishingiz uchun Ziyovuddin ruxsat bermaydi❌")
+        return
+
+    # 2. AGAR BLOKLANMAGAN BO'LSA, ODDIY ISHLAYDI
     await state.clear()
     await state.set_state(S.lang)
     
@@ -209,7 +225,7 @@ async def start(message: Message, state: FSMContext):
             logging.error(f"Stiker xatosi: {e}")
             
     await message.answer(TEXTS["uz"]["welcome"], reply_markup=kb_lang())
-
+    
 @dp.callback_query(F.data.startswith("lang_"))
 async def set_lang(cb: CallbackQuery, state: FSMContext):
     lang = cb.data.split("_")[1]
