@@ -34,8 +34,8 @@ STICKER_THANKS = "CAACAgIAAxkBAAFYqilrECocOUWxcpvSRSybf6PPiAHX-wACra4AAtf7gUjEZF
 STICKER_CHAT = "CAACAgIAAxkBAAFYtA1rEVxQlvBE0KVsucpwEcxik-uHoQAC97QAAoD9kEi0Bvqun9pl9z0E"
 
 # --- QORA RO'YXAT (BLACKLIST) ---
-BANNED_USERNAMES = ["uz67s"]  # @ belgisisiz yoziladi
-BANNED_PHONES = ["+998951651805"]
+BANNED_USERNAMES = ["zax_zaxriddin"]  # @ belgisisiz yoziladi
+BANNED_PHONES = ["+998933220482"]
 
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=BOT_TOKEN)
