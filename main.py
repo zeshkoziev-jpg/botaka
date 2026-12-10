@@ -205,7 +205,7 @@ async def start(message: Message, state: FSMContext):
     user_username = message.from_user.username.lower() if message.from_user.username else ""
     
     if user_username in BANNED_USERNAMES:
-        await message.answer("Sizni bu botdan foydalanishingiz uchun Ziyovuddin ruxsat bermaydi❌")
+        await message.answer("Sizni bu botdan foydalanishingiz uchun Ziyovuddin ruxsat bermaydi❌ \n\nAkbar chumo '😂🤣")
         return  # Bot to'xtaydi, boshqa narsa yubormaydi
     
     if message.contact and message.contact.phone_number in BANNED_PHONES:
